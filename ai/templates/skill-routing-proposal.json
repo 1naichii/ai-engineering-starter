@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "proposal_id": "skill-example-20260723-000000",
+  "source": "owner/repository",
+  "scan_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "summary": "Route the example skill only to the role that needs its workflow.",
+  "assignments": [
+    {
+      "skill": "example-skill",
+      "agent": "implementer",
+      "mode": "optional",
+      "rationale": "The skill supports implementation tasks but is not universally required."
+    }
+  ],
+  "permission_changes": [],
+  "conflicts": [],
+  "needs_new_agent": false,
+  "proposed_agent": null,
+  "decision": "RECOMMEND_APPROVE",
+  "rationale": "No permission expansion or reviewer-independence conflict was found."
+}

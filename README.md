@@ -1,0 +1,166 @@
+# Vendor-Neutral AI Engineering Starter
+
+Starter repository for specification-driven software delivery with independent adversarial review. The workflow adapts the operating pattern described in Bun's Zig-to-Rust rewrite to greenfield and mature products without coupling the engineering rules to one model vendor.
+
+## What this repository provides
+
+- One portable instruction layer: `AGENTS.md`, `docs/`, `specs/`, and `.agents/skills/`.
+- Native Codex adapters under `.codex/`.
+- Native OpenCode adapters under `.opencode/` and `opencode.json`.
+- Native Claude Code adapters under `.claude/`.
+- A stateful run ledger under `ai/runs/`.
+- JSON Schemas for plans, reviews, remediation, verification, and run manifests.
+- Stack-neutral quality-gate wrappers under `scripts/ai/` and `scripts/ci/`.
+- Worktree isolation and native/cross-provider runner examples.
+- A staged skill supply chain with deterministic scanning, a read-only `skill-governor`, human approval, and generated role mappings.
+
+## Workflow
+
+```text
+human-approved specification
+        -> architect
+        -> implementer
+        -> fast gate
+        -> correctness reviewer ─┐
+                                 ├─ independent contexts
+        -> security reviewer ────┘
+        -> fixer
+        -> verifier
+        -> full gate
+        -> human merge decision
+        -> staging/canary
+        -> production telemetry
+```
+
+This follows the useful controls from Bun's rewrite: explicit shared guidance, small trials before scaling, one implementer, two adversarial reviewers, a fixer, isolated worktrees, deterministic validation, and process changes when repeated agent mistakes appear.
+
+## Quick start
+
+1. Copy this repository or its contents into a new Git repository.
+2. Replace the placeholders in `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents.
+3. Copy `.ai-workflow.env.example` to `.ai-workflow.env` and configure project commands.
+4. Create a feature specification from `specs/TEMPLATE.md` under `specs/active/`.
+5. Run the bootstrap validator:
+
+   ```bash
+   ./scripts/ai/bootstrap-check.sh
+   ```
+
+6. Start with one of the native modes:
+
+   ```text
+   Codex:       Run the repository workflow for specs/active/SPEC-001.md. Use the configured custom agents. Do not push, merge, or deploy.
+
+   OpenCode:    /feature specs/active/SPEC-001.md
+
+   Claude Code: /ai-feature specs/active/SPEC-001.md
+   ```
+
+7. Run three controlled trial tasks before increasing concurrency; see `docs/ADOPTION_GUIDE.md`.
+
+## Required local tools
+
+- Git 2.30+
+- Bash 4+ (Git Bash, WSL, Linux, or macOS)
+- Python 3.11+ for local TOML and JSON validation
+- Codex CLI for Codex mode
+- OpenCode CLI for OpenCode mode
+- Claude Code CLI for Claude mode
+- Node.js and `npx` only when installing skills through skills.sh
+
+Only the tools for the execution mode you use are required.
+
+## Configure project commands
+
+Copy the example file:
+
+```bash
+cp .ai-workflow.env.example .ai-workflow.env
+```
+
+Set commands such as:
+
+```bash
+AI_CMD_FORMAT_CHECK='npm run format:check'
+AI_CMD_LINT='npm run lint'
+AI_CMD_TYPECHECK='npm run typecheck'
+AI_CMD_TEST_AFFECTED='npm test -- --changedSince=origin/main'
+AI_CMD_TEST_UNIT='npm test'
+AI_CMD_BUILD='npm run build'
+```
+
+Commands marked required by a gate fail closed when absent. Optional gates report `SKIP`. Do not set a command to `true` merely to make a gate pass.
+
+## Execution modes
+
+### Codex native
+
+The root Codex thread is the interactive orchestrator for project-scoped custom agents from `.codex/agents/`. The auditable non-interactive runner invokes one validated stage at a time. Reviewers remain read-only and receive no implementer private reasoning.
+
+### OpenCode native
+
+The primary `orchestrator` agent invokes allow-listed subagents from `.opencode/agents/`. Use `/feature <spec-path>` to start the workflow.
+
+### Claude Code native
+
+The main thread runs as the `orchestrator` agent (`agent` key in `.claude/settings.json`) and delegates to the subagents in `.claude/agents/`. Use `/ai-feature <spec-path>` to start the workflow. Skills resolve through generated pointers in `.claude/skills/` that redirect to `.agents/skills/`.
+
+Claude Code applies `.claude/settings.json` `deny` rules immediately, but its `allow` rules stay inert until the workspace trust dialog is accepted. Accept it once interactively, or rely on the non-interactive runner, which passes the required gate permissions on the command line.
+
+### Cross-provider
+
+Cross-provider execution is not native to any agent runtime. Use `scripts/ai/run-cross-provider-workflow.sh`, CI, or a human operator. The reference runner uses Codex for planning/implementation/remediation and OpenCode for independent review/verification by default. Override either side:
+
+```bash
+AI_CROSS_PROVIDER_AUTHOR=codex AI_CROSS_PROVIDER_REVIEWER=claude \
+  ./scripts/ai/run-cross-provider-workflow.sh specs/active/SPEC-001.md R2
+```
+
+The runner refuses to run when both sides resolve to the same provider.
+
+All non-interactive runners now delegate to `scripts/ai/run-workflow.sh`. It captures structured agent output, validates each artifact, enforces state transitions, runs quality gates externally, and stops fail-closed on missing evidence.
+
+## Installing a skill safely
+
+Do not run skills.sh directly in the repository. Stage and audit it:
+
+```bash
+./scripts/ai/install-and-route-skill.sh owner/repository --skill skill-name
+```
+
+The command installs a copied skill into an ignored staging directory, scans it without executing it, and asks the read-only `skill-governor` for a routing proposal. Nothing is promoted yet.
+
+After reviewing the scan and proposal:
+
+```bash
+./scripts/ai/approve-skill-routing.sh <install-id> <human-approver>
+```
+
+The approval command verifies the proposal hash, promotes the skill, updates `ai/skills/assignments.json`, regenerates Codex/OpenCode routing blocks, refreshes `installed-lock.json`, and validates drift. See `docs/SKILL_GOVERNANCE.md`.
+
+## Safety model
+
+- Agents may prepare changes and evidence but do not push, merge, deploy, rotate secrets, or operate production.
+- Review agents cannot edit.
+- One write-capable agent owns a worktree at a time.
+- Dangerous Git commands are denied through Codex rules and OpenCode permissions.
+- Quality gates inspect only the current diff against `AI_BASE_REF`.
+- Risk R3 and R4 work requires human gates; R4 execution remains human-controlled.
+
+## Repository map
+
+See `docs/REPOSITORY_MAP.md` for every file and its purpose. See `docs/USAGE.md` for end-to-end examples, `docs/AI_WORKFLOW.md` for the state machine, and `docs/AUDIT_REPORT.md` for the current maturity verdict and residual adoption work.
+
+## Sources and design basis
+
+- [Bun: Rewriting Bun in Rust](https://bun.com/blog/bun-in-rust)
+- [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+- [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+- [Codex rules](https://learn.chatgpt.com/docs/agent-configuration/rules)
+- [OpenCode agents](https://opencode.ai/docs/agents/)
+- [OpenCode permissions](https://opencode.ai/docs/permissions/)
+- [OpenCode skills](https://opencode.ai/docs/skills/)
+
+## License
+
+MIT. See `LICENSE`.

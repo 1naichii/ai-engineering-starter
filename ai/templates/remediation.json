@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/SPEC-001-example.md",
+  "dispositions": [],
+  "changed_files": [],
+  "gate_result": "NOT_RUN",
+  "remaining_risks": []
+}

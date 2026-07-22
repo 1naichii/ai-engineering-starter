@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/SPEC-001-example.md",
+  "status": "IMPLEMENTED",
+  "requirements_implemented": ["REQ-001"],
+  "files_changed": ["src/example.ts"],
+  "tests_added": ["tests/example.test.ts"],
+  "commands_run": [
+    {
+      "command": "./scripts/ai/fast-gate.sh",
+      "result": "PASS"
+    }
+  ],
+  "deviations": [],
+  "remaining_risks": []
+}

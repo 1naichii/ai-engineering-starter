@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai/schemas/human-plan-approval.schema.json",
+  "title": "Human approval for a high-risk technical plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "specification", "plan_sha256", "decision", "approved_by", "approved_at", "notes"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "specification": { "type": "string", "minLength": 1 },
+    "plan_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "decision": { "enum": ["APPROVED", "REJECTED"] },
+    "approved_by": { "type": "string", "minLength": 1 },
+    "approved_at": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string" }
+  }
+}

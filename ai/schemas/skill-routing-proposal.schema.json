@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai/schemas/skill-routing-proposal.schema.json",
+  "title": "Skill routing proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "proposal_id",
+    "source",
+    "scan_sha256",
+    "summary",
+    "assignments",
+    "permission_changes",
+    "conflicts",
+    "needs_new_agent",
+    "decision",
+    "rationale"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "proposal_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$" },
+    "source": { "type": "string", "minLength": 1 },
+    "scan_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "summary": { "type": "string", "minLength": 1 },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["skill", "agent", "mode", "rationale"],
+        "properties": {
+          "skill": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "agent": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "mode": { "enum": ["required", "optional", "denied"] },
+          "rationale": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "permission_changes": { "type": "array", "items": { "type": "string" } },
+    "conflicts": { "type": "array", "items": { "type": "string" } },
+    "needs_new_agent": { "type": "boolean" },
+    "proposed_agent": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["name", "purpose", "permissions"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "purpose": { "type": "string", "minLength": 1 },
+        "permissions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "decision": { "enum": ["RECOMMEND_APPROVE", "REJECT", "NEEDS_HUMAN_DECISION"] },
+    "rationale": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "needs_new_agent": { "const": false } } },
+      "then": { "properties": { "proposed_agent": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "needs_new_agent": { "const": true } } },
+      "then": { "properties": { "proposed_agent": { "type": "object" } } }
+    }
+  ]
+}

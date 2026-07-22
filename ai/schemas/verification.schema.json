@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai/schemas/verification.schema.json",
+  "title": "Final verification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "specification", "result", "acceptance_criteria", "finding_checks", "test_integrity", "gate_evidence", "scope_check", "blockers"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "specification": { "type": "string", "minLength": 1 },
+    "result": { "enum": ["PASS", "FAIL", "NEEDS_HUMAN_DECISION"] },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "evidence"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["PASS", "FAIL", "NOT_VERIFIABLE"] },
+          "evidence": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "finding_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_id", "status", "evidence"],
+        "properties": {
+          "finding_id": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["RESOLVED", "UNRESOLVED", "REJECTION_VALID", "NEEDS_HUMAN_DECISION"] },
+          "evidence": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "test_integrity": { "enum": ["PASS", "FAIL", "NOT_VERIFIABLE"] },
+    "gate_evidence": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "scope_check": { "enum": ["PASS", "FAIL"] },
+    "blockers": { "type": "array", "items": { "type": "string" } },
+    "remaining_risks": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "result": { "const": "PASS" } } },
+      "then": {
+        "properties": {
+          "test_integrity": { "const": "PASS" },
+          "scope_check": { "const": "PASS" },
+          "blockers": { "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "result": { "const": "FAIL" } } },
+      "then": { "properties": { "blockers": { "minItems": 1 } } }
+    }
+  ]
+}

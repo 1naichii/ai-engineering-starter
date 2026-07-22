@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/SPEC-001-example.md",
+  "status": "PLAN_READY",
+  "scope_summary": "Implement the approved observable behavior without expanding scope.",
+  "affected_components": [
+    {
+      "component": "example",
+      "files": [],
+      "owner": null,
+      "reason": "The active specification owns this behavior."
+    }
+  ],
+  "data_flow": "Input -> application service -> output",
+  "contract_changes": [],
+  "migration_changes": [],
+  "invariants": ["INV-DATA-001"],
+  "implementation_steps": [
+    {
+      "order": 1,
+      "action": "Implement the smallest approved behavior slice.",
+      "evidence": "Acceptance test passes."
+    }
+  ],
+  "test_plan": ["Add an acceptance test for AC-001."],
+  "risks": [],
+  "observability": [],
+  "rollout": ["Use the specification rollout plan."],
+  "rollback": ["Disable or revert the behavior change."],
+  "unresolved_decisions": []
+}

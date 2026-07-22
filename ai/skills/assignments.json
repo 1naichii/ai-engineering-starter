@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "roles": {
+    "orchestrator": {
+      "required": [],
+      "optional": ["workflow-retrospective"],
+      "denied": []
+    },
+    "spec-writer": {
+      "required": ["feature-specification"],
+      "optional": [],
+      "denied": []
+    },
+    "architect": {
+      "required": ["technical-planning"],
+      "optional": [],
+      "denied": []
+    },
+    "implementer": {
+      "required": ["feature-implementation"],
+      "optional": [],
+      "denied": ["correctness-review", "security-review", "verification"]
+    },
+    "correctness-reviewer": {
+      "required": ["correctness-review"],
+      "optional": [],
+      "denied": ["feature-implementation"]
+    },
+    "security-reviewer": {
+      "required": ["security-review"],
+      "optional": [],
+      "denied": ["feature-implementation"]
+    },
+    "fixer": {
+      "required": ["review-remediation"],
+      "optional": [],
+      "denied": []
+    },
+    "verifier": {
+      "required": ["verification"],
+      "optional": [],
+      "denied": ["feature-implementation"]
+    },
+    "failure-triager": {
+      "required": ["failure-triage"],
+      "optional": [],
+      "denied": []
+    },
+    "skill-governor": {
+      "required": ["skill-governance"],
+      "optional": [],
+      "denied": []
+    }
+  }
+}

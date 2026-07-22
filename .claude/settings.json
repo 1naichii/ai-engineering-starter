@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "agent": "orchestrator",
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log)",
+      "Bash(git log *)",
+      "Bash(git show)",
+      "Bash(git show *)",
+      "Bash(./scripts/ai/fast-gate.sh)",
+      "Bash(./scripts/ai/fast-gate.sh *)",
+      "Bash(./scripts/ai/full-gate.sh)",
+      "Bash(./scripts/ai/full-gate.sh *)",
+      "Bash(./scripts/ai/diff-policy-check.sh)",
+      "Bash(./scripts/ai/diff-policy-check.sh *)",
+      "Bash(./scripts/ai/verify-test-integrity.sh)",
+      "Bash(./scripts/ai/verify-test-integrity.sh *)",
+      "Bash(./scripts/ai/collect-diff.sh *)",
+      "Bash(./scripts/ai/validate-run-artifacts.sh *)"
+    ],
+    "deny": [
+      "Bash(git stash)",
+      "Bash(git stash *)",
+      "Bash(git reset --hard)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean)",
+      "Bash(git clean *)",
+      "Bash(git push)",
+      "Bash(git push *)",
+      "Bash(rm -rf *)",
+      "Bash(sudo *)",
+      "Bash(docker system prune *)",
+      "Bash(kubectl delete *)",
+      "Bash(terraform destroy *)",
+      "WebFetch",
+      "WebSearch",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./.ai-workflow.env)"
+    ],
+    "additionalDirectories": []
+  }
+}

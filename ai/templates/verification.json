@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/SPEC-001-example.md",
+  "result": "NEEDS_HUMAN_DECISION",
+  "acceptance_criteria": [],
+  "finding_checks": [],
+  "test_integrity": "NOT_VERIFIABLE",
+  "gate_evidence": ["No project quality commands have been configured yet."],
+  "scope_check": "PASS",
+  "blockers": ["Configure and run project quality gates."],
+  "remaining_risks": []
+}

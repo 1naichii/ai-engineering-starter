@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai/schemas/test-inventory.schema.json",
+  "title": "Test inventory snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["revision", "test_files", "tests", "skipped", "assertions"],
+  "properties": {
+    "revision": { "type": "string", "minLength": 1 },
+    "test_files": { "type": "integer", "minimum": 0 },
+    "tests": { "type": "integer", "minimum": 0 },
+    "skipped": { "type": "integer", "minimum": 0 },
+    "assertions": { "type": ["integer", "null"], "minimum": 0 },
+    "details": { "type": "object" }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0.0",
+  "skills": [
+    {
+      "name": "correctness-review",
+      "path": ".agents/skills/correctness-review",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "ffefafdee6aa8c3eb497ecb655504e32b3ed094160c08870b54dafc5194abc49",
+      "trust": "repository"
+    },
+    {
+      "name": "failure-triage",
+      "path": ".agents/skills/failure-triage",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "bdbd3c8b2514c66849576c44405e457724f1db0022ec889e613bffdee1ac07b6",
+      "trust": "repository"
+    },
+    {
+      "name": "feature-implementation",
+      "path": ".agents/skills/feature-implementation",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "025dba938cc31766911f8538892184664d2b8cc9c446e70ede2fcc0975eb1a69",
+      "trust": "repository"
+    },
+    {
+      "name": "feature-specification",
+      "path": ".agents/skills/feature-specification",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "353afd7039abe4c5c089ebd6587cfa6f941615ad016635ec87fde39f1615e236",
+      "trust": "repository"
+    },
+    {
+      "name": "review-remediation",
+      "path": ".agents/skills/review-remediation",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "5661fcc6701c3edd821cd607599412e2281b2c770d93cb5f0de74feac5085062",
+      "trust": "repository"
+    },
+    {
+      "name": "security-review",
+      "path": ".agents/skills/security-review",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "de93f35df4144d8089d68e259061e2a530b0a1937f68e04a2879780b24539186",
+      "trust": "repository"
+    },
+    {
+      "name": "skill-governance",
+      "path": ".agents/skills/skill-governance",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "672f7d1a68a79ec1f66c15e1b5e2bc3e7e1fb48dd9d666a1c13a0f8882c6344e",
+      "trust": "repository"
+    },
+    {
+      "name": "technical-planning",
+      "path": ".agents/skills/technical-planning",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "ab4c1f31c14b2be137ebb3ddfa4b354941a52e8d4d521a611f87ac1620fe5090",
+      "trust": "repository"
+    },
+    {
+      "name": "verification",
+      "path": ".agents/skills/verification",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "ee717dc6cb54cb4b8640a6679f748b1439907f1f884b3507a7c937f6365c9632",
+      "trust": "repository"
+    },
+    {
+      "name": "workflow-retrospective",
+      "path": ".agents/skills/workflow-retrospective",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "8d1b24bd06da4b845ae5437dfc605e111fbd95c943ae7f2e5bda868e4e5642e0",
+      "trust": "repository"
+    }
+  ]
+}

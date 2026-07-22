@@ -1,0 +1,697 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover
+    tomllib = None
+
+
+STATES = (
+    "DRAFT",
+    "SPEC_READY",
+    "PLAN_READY",
+    "IMPLEMENTING",
+    "FAST_GATE_PASSED",
+    "REVIEWING",
+    "REMEDIATING",
+    "VERIFYING",
+    "FULL_GATE_PASSED",
+    "READY_FOR_HUMAN",
+    "MERGED",
+    "CANARY",
+    "RELEASED",
+    "FAILED",
+    "NEEDS_HUMAN_DECISION",
+)
+
+TRANSITIONS = {
+    "DRAFT": {"SPEC_READY", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "SPEC_READY": {"PLAN_READY", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "PLAN_READY": {"IMPLEMENTING", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "IMPLEMENTING": {"FAST_GATE_PASSED", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "FAST_GATE_PASSED": {"REVIEWING", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "REVIEWING": {"REMEDIATING", "VERIFYING", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "REMEDIATING": {"VERIFYING", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "VERIFYING": {"FULL_GATE_PASSED", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "FULL_GATE_PASSED": {"READY_FOR_HUMAN", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "READY_FOR_HUMAN": {"MERGED", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "MERGED": {"CANARY", "RELEASED", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "CANARY": {"RELEASED", "FAILED", "NEEDS_HUMAN_DECISION"},
+    "RELEASED": set(),
+    "FAILED": set(),
+    "NEEDS_HUMAN_DECISION": {"SPEC_READY", "PLAN_READY", "IMPLEMENTING", "REMEDIATING", "VERIFYING", "FAILED"},
+}
+
+
+def fail(message: str, code: int = 1) -> None:
+    print(f"ERROR: {message}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def atomic_json_write(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def load_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"invalid JSON {path}: {exc}")
+
+
+def _is_type(value: Any, expected: str) -> bool:
+    return {
+        "object": isinstance(value, dict),
+        "array": isinstance(value, list),
+        "string": isinstance(value, str),
+        "integer": isinstance(value, int) and not isinstance(value, bool),
+        "number": isinstance(value, (int, float)) and not isinstance(value, bool),
+        "boolean": isinstance(value, bool),
+        "null": value is None,
+    }.get(expected, False)
+
+
+def _matches_condition(value: Any, schema: dict[str, Any]) -> bool:
+    try:
+        _validate_value(value, schema, "$")
+        return True
+    except ValueError:
+        return False
+
+
+def _validate_value(value: Any, schema: dict[str, Any], location: str) -> None:
+    expected = schema.get("type")
+    if expected is not None:
+        allowed = expected if isinstance(expected, list) else [expected]
+        if not any(_is_type(value, item) for item in allowed):
+            raise ValueError(f"{location}: expected type {allowed}, got {type(value).__name__}")
+
+    if "const" in schema and value != schema["const"]:
+        raise ValueError(f"{location}: expected constant {schema['const']!r}")
+    if "enum" in schema and value not in schema["enum"]:
+        raise ValueError(f"{location}: value {value!r} is not in enum")
+
+    if isinstance(value, str):
+        if len(value) < schema.get("minLength", 0):
+            raise ValueError(f"{location}: string is shorter than minLength")
+        if "pattern" in schema and re.search(schema["pattern"], value) is None:
+            raise ValueError(f"{location}: string does not match {schema['pattern']!r}")
+        if schema.get("format") == "date-time":
+            try:
+                datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValueError(f"{location}: invalid date-time") from exc
+
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            raise ValueError(f"{location}: number is below minimum")
+
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            raise ValueError(f"{location}: array has too few items")
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            raise ValueError(f"{location}: array has too many items")
+        if schema.get("uniqueItems"):
+            normalized = [json.dumps(item, sort_keys=True) for item in value]
+            if len(normalized) != len(set(normalized)):
+                raise ValueError(f"{location}: array items are not unique")
+        item_schema = schema.get("items")
+        if isinstance(item_schema, dict):
+            for index, item in enumerate(value):
+                _validate_value(item, item_schema, f"{location}[{index}]")
+
+    if isinstance(value, dict):
+        required = schema.get("required", [])
+        missing = [key for key in required if key not in value]
+        if missing:
+            raise ValueError(f"{location}: missing required keys: {', '.join(missing)}")
+        properties = schema.get("properties", {})
+        additional = schema.get("additionalProperties", True)
+        for key, item in value.items():
+            if key in properties:
+                _validate_value(item, properties[key], f"{location}.{key}")
+            elif additional is False:
+                raise ValueError(f"{location}: unexpected property {key!r}")
+            elif isinstance(additional, dict):
+                _validate_value(item, additional, f"{location}.{key}")
+
+    for nested in schema.get("allOf", []):
+        _validate_value(value, nested, location)
+    condition = schema.get("if")
+    if isinstance(condition, dict) and _matches_condition(value, condition):
+        consequence = schema.get("then")
+        if isinstance(consequence, dict):
+            _validate_value(value, consequence, location)
+
+
+def validate_json(instance_path: Path, schema_path: Path) -> Any:
+    instance = load_json(instance_path)
+    schema = load_json(schema_path)
+    try:
+        import jsonschema  # type: ignore
+    except ModuleNotFoundError:
+        try:
+            _validate_value(instance, schema, "$")
+        except ValueError as exc:
+            fail(f"schema validation failed for {instance_path}: {exc}")
+        print(f"Built-in strict schema validation: PASS ({instance_path})")
+        return instance
+    jsonschema.Draft202012Validator.check_schema(schema)
+    validator = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
+    errors = sorted(validator.iter_errors(instance), key=lambda item: list(item.absolute_path))
+    if errors:
+        details = "; ".join(f"{'.'.join(map(str, error.absolute_path)) or '$'}: {error.message}" for error in errors[:10])
+        fail(f"schema validation failed for {instance_path}: {details}")
+    print(f"JSON Schema: PASS ({instance_path})")
+    return instance
+
+
+def _yaml_scalar(raw: str) -> Any:
+    raw = raw.strip()
+    if not raw:
+        return {}
+    if raw.startswith(("{", "[")):
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"invalid JSON-style YAML scalar: {raw}") from exc
+    if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in {'"', "'"}:
+        return raw[1:-1]
+    lowered = raw.lower()
+    if lowered in {"true", "false"}:
+        return lowered == "true"
+    if lowered in {"null", "~"}:
+        return None
+    if re.fullmatch(r"-?[0-9]+", raw):
+        return int(raw)
+    if re.fullmatch(r"-?[0-9]+\.[0-9]+", raw):
+        return float(raw)
+    return raw
+
+
+def parse_frontmatter(path: Path) -> dict[str, Any]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "---":
+        fail(f"missing YAML frontmatter start: {path}")
+    try:
+        end = lines.index("---", 1)
+    except ValueError:
+        fail(f"missing YAML frontmatter end: {path}")
+    root: dict[str, Any] = {}
+    stack: list[tuple[int, dict[str, Any]]] = [(-1, root)]
+    pending: tuple[dict[str, Any], str, int] | None = None
+    for number, line in enumerate(lines[1:end], start=2):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if "\t" in line:
+            fail(f"tabs are not allowed in frontmatter: {path}:{number}")
+        indent = len(line) - len(line.lstrip(" "))
+        entry = re.match(r"^\s*-\s+(.*)$", line)
+        if entry:
+            if pending is None or indent <= pending[2]:
+                fail(f"unexpected YAML sequence entry: {path}:{number}")
+            owner, owner_key, owner_indent = pending
+            if not isinstance(owner.get(owner_key), list):
+                owner[owner_key] = []
+                while stack and stack[-1][0] >= owner_indent:
+                    stack.pop()
+            try:
+                owner[owner_key].append(_yaml_scalar(entry.group(1)))
+            except ValueError as exc:
+                fail(f"{path}:{number}: {exc}")
+            continue
+        match = re.match(r'^\s*("[^"]+"|\'[^\']+\'|[A-Za-z0-9_*.-]+):(?:\s+(.*))?$', line)
+        if not match:
+            fail(f"unsupported frontmatter syntax: {path}:{number}: {line.strip()}")
+        key = match.group(1).strip('"\'')
+        raw = match.group(2)
+        while stack and indent <= stack[-1][0]:
+            stack.pop()
+        if not stack:
+            fail(f"invalid indentation in frontmatter: {path}:{number}")
+        parent = stack[-1][1]
+        if key in parent:
+            fail(f"duplicate frontmatter key {key!r}: {path}:{number}")
+        if raw is None:
+            child: dict[str, Any] = {}
+            parent[key] = child
+            stack.append((indent, child))
+            pending = (parent, key, indent)
+        else:
+            pending = None
+            try:
+                parent[key] = _yaml_scalar(raw)
+            except ValueError as exc:
+                fail(f"{path}:{number}: {exc}")
+    return root
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def repository_fingerprint(root: Path) -> str:
+    candidates = [
+        root / "AGENTS.md", root / "opencode.json", root / ".codex/config.toml",
+        root / ".claude/settings.json", root / "ai/skills/assignments.json",
+    ]
+    digest = hashlib.sha256()
+    for path in candidates:
+        if path.is_file():
+            digest.update(path.relative_to(root).as_posix().encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def validate_starter(root: Path) -> None:
+    required = [
+        "README.md", "AGENTS.md", "opencode.json", ".codex/config.toml",
+        ".codex/rules/safety.rules", ".codex/agents/skill-governor.toml",
+        ".opencode/agents/orchestrator.md", ".opencode/agents/skill-governor.md",
+        ".claude/settings.json", ".claude/agents/orchestrator.md", ".claude/agents/skill-governor.md",
+        "specs/TEMPLATE.md", "docs/AI_WORKFLOW.md", "docs/AI_RISK_POLICY.md",
+        "docs/SKILL_GOVERNANCE.md", "scripts/ai/fast-gate.sh", "scripts/ai/full-gate.sh",
+        "scripts/ai/skill_tools.py", "ai/skills/assignments.json", "ai/skills/installed-lock.json",
+    ]
+    missing = [item for item in required if not (root / item).is_file()]
+    if missing:
+        fail("missing required files: " + ", ".join(missing))
+
+    for path in root.rglob("*.json"):
+        load_json(path)
+
+    if tomllib is None:
+        fail("Python 3.11+ is required for TOML validation", 78)
+    for path in root.rglob("*.toml"):
+        with path.open("rb") as handle:
+            data = tomllib.load(handle)
+        if ".codex/agents" in path.as_posix():
+            for key in ("name", "description", "developer_instructions"):
+                if not data.get(key):
+                    fail(f"{path} misses required Codex agent key: {key}")
+
+    with (root / ".codex/config.toml").open("rb") as handle:
+        codex_config = tomllib.load(handle)
+    agent_config = codex_config.get("agents", {})
+    if "max_threads" in agent_config or "max_depth" in agent_config:
+        fail("Codex config uses legacy or undocumented agent keys")
+    thread_limit = agent_config.get("max_concurrent_threads_per_session")
+    if not isinstance(thread_limit, int) or isinstance(thread_limit, bool) or thread_limit < 1:
+        fail("Codex agents.max_concurrent_threads_per_session must be a positive integer")
+
+    open_config = load_json(root / "opencode.json")
+    if open_config.get("default_agent") != "orchestrator" or open_config.get("subagent_depth") != 1:
+        fail("OpenCode baseline must use orchestrator and subagent_depth 1")
+    bash_permissions = open_config.get("permission", {}).get("bash")
+    if not isinstance(bash_permissions, dict) or next(iter(bash_permissions), None) != "*":
+        fail("OpenCode bash permission must place the catch-all rule first")
+    for command in ("git stash", "git reset --hard", "git clean", "git push"):
+        if bash_permissions.get(command) != "deny":
+            fail(f"OpenCode global permission must deny {command!r}")
+
+    rules_text = (root / ".codex/rules/safety.rules").read_text(encoding="utf-8")
+    rule_blocks = re.findall(r"prefix_rule\((.*?)\n\)", rules_text, flags=re.DOTALL)
+    if not rule_blocks:
+        fail("no prefix_rule blocks found in Codex safety rules")
+    for index, block in enumerate(rule_blocks, start=1):
+        decision = re.search(r'decision\s*=\s*"([^"]+)"', block)
+        if "pattern =" not in block or not decision or decision.group(1) not in {"allow", "prompt", "forbidden"}:
+            fail(f"Codex rule {index} is invalid")
+
+    for path in root.rglob("*.sh"):
+        raw = path.read_bytes()
+        if b"\r\n" in raw:
+            fail(f"shell script must use LF line endings: {path}")
+        text = raw.decode("utf-8")
+        if not text.startswith("#!/usr/bin/env bash\n") or "set -euo pipefail" not in text:
+            fail(f"shell script misses shebang or strict mode: {path}")
+
+    skill_pattern = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    for path in (root / ".agents/skills").glob("*/SKILL.md"):
+        data = parse_frontmatter(path)
+        name = data.get("name", "")
+        if name != path.parent.name or not isinstance(name, str) or not skill_pattern.fullmatch(name):
+            fail(f"skill name must match directory and use lowercase-hyphen: {path}")
+        if not isinstance(data.get("description"), str) or not data["description"].strip():
+            fail(f"skill description is required: {path}")
+
+    read_only_roles = {"architect", "correctness-reviewer", "security-reviewer", "verifier", "failure-triager", "skill-governor"}
+    for path in (root / ".opencode/agents").glob("*.md"):
+        data = parse_frontmatter(path)
+        if not data.get("description") or data.get("mode") not in {"primary", "subagent", "all"}:
+            fail(f"invalid OpenCode agent frontmatter: {path}")
+        permission = data.get("permission")
+        if not isinstance(permission, dict):
+            fail(f"OpenCode agent must define permission mapping: {path}")
+        if path.stem in read_only_roles and permission.get("edit") != "deny":
+            fail(f"read-only OpenCode agent must deny edit: {path}")
+        if path.stem != "orchestrator" and permission.get("task") != "deny":
+            fail(f"OpenCode subagent must deny nested task delegation: {path}")
+        if path.stem == "orchestrator":
+            task = permission.get("task")
+            if not isinstance(task, dict) or next(iter(task), None) != "*" or task.get("*") != "deny":
+                fail("OpenCode orchestrator must use deny-first task whitelist")
+
+    for path in (root / ".opencode/commands").glob("*.md"):
+        data = parse_frontmatter(path)
+        if not data.get("description") or not data.get("agent"):
+            fail(f"invalid OpenCode command frontmatter: {path}")
+
+    write_tools = {"Edit", "Write", "NotebookEdit"}
+    claude_agents = sorted((root / ".claude/agents").glob("*.md"))
+    if not claude_agents:
+        fail("no Claude Code agent adapters found under .claude/agents")
+    for path in claude_agents:
+        data = parse_frontmatter(path)
+        if data.get("name") != path.stem:
+            fail(f"Claude Code agent name must match its filename: {path}")
+        if not isinstance(data.get("description"), str) or not data["description"].strip():
+            fail(f"Claude Code agent description is required: {path}")
+        tools = {item.strip() for item in str(data.get("tools", "")).split(",") if item.strip()}
+        denied_tools = {item.strip() for item in str(data.get("disallowedTools", "")).split(",") if item.strip()}
+        if not tools:
+            fail(f"Claude Code agent must declare an explicit tools allowlist: {path}")
+        if path.stem in read_only_roles:
+            if tools & write_tools:
+                fail(f"read-only Claude Code agent must not be granted write tools: {path}")
+            if data.get("permissionMode") not in {"dontAsk", "plan"}:
+                fail(f"read-only Claude Code agent must use a non-writing permission mode: {path}")
+        if path.stem == "orchestrator":
+            if tools & write_tools:
+                fail("Claude Code orchestrator must not edit application code")
+        elif "Agent" not in denied_tools:
+            fail(f"Claude Code subagent must deny nested delegation via disallowedTools: {path}")
+
+    for path in (root / ".claude/skills").glob("ai-*/SKILL.md"):
+        data = parse_frontmatter(path)
+        if not isinstance(data.get("description"), str) or not data["description"].strip():
+            fail(f"Claude Code workflow command needs a description: {path}")
+        if data.get("disable-model-invocation") is not True:
+            fail(f"Claude Code workflow command must be human-invoked only: {path}")
+
+    claude_settings = load_json(root / ".claude/settings.json")
+    if claude_settings.get("agent") != "orchestrator":
+        fail("Claude Code baseline must run the main thread as the orchestrator agent")
+    claude_deny = claude_settings.get("permissions", {}).get("deny")
+    if not isinstance(claude_deny, list):
+        fail("Claude Code settings must define permissions.deny")
+    for command in ("git stash", "git reset --hard", "git clean", "git push"):
+        if f"Bash({command})" not in claude_deny or f"Bash({command} *)" not in claude_deny:
+            fail(f"Claude Code permissions.deny must forbid {command!r} in bare and argument forms")
+
+    template_schemas = {
+        "run-manifest.json": "run-manifest.schema.json", "plan.json": "plan.schema.json",
+        "implementation.json": "implementation.schema.json", "review.json": "review.schema.json",
+        "remediation.json": "remediation.schema.json", "verification.json": "verification.schema.json",
+        "skill-routing-proposal.json": "skill-routing-proposal.schema.json",
+        "human-plan-approval.json": "human-plan-approval.schema.json",
+    }
+    for template, schema in template_schemas.items():
+        validate_json(root / "ai/templates" / template, root / "ai/schemas" / schema)
+    validate_json(root / "ai/skills/assignments.json", root / "ai/schemas/skill-assignments.schema.json")
+    validate_json(root / "ai/skills/installed-lock.json", root / "ai/schemas/skill-lock.schema.json")
+
+    skill_tools = root / "scripts/ai/skill_tools.py"
+    namespace: dict[str, Any] = {"__name__": "skill_tools_import"}
+    exec(compile(skill_tools.read_text(encoding="utf-8"), str(skill_tools), "exec"), namespace)
+    namespace["validate_repository_skill_state"](root)
+    print("Starter structure/configuration/deep frontmatter/basic shell checks: PASS")
+
+
+def create_manifest(args: list[str]) -> None:
+    if len(args) != 11:
+        fail("create-manifest requires root, output, run_id, spec, base_ref, base_sha, branch, risk, mode, timestamp", 2)
+    root, output, run_id, spec, base_ref, base_sha, branch, risk, mode, timestamp = args[1:]
+    data = {
+        "schema_version": "2.0.0", "run_id": run_id, "specification": spec,
+        "base_ref": base_ref, "base_sha": base_sha, "branch": branch, "worktree": str(Path(root).resolve()),
+        "risk": risk, "state": "SPEC_READY", "mode": mode, "agents": {},
+        "required_gates": ["fast", "full", "test-integrity"],
+        "configuration_hash": repository_fingerprint(Path(root)),
+        "skills_lock_hash": file_sha256(Path(root) / "ai/skills/installed-lock.json"),
+        "state_history": [{"state": "SPEC_READY", "at": timestamp, "actor": "create-run"}],
+        "created_at": timestamp, "updated_at": timestamp,
+    }
+    if risk in {"R3", "R4"}:
+        data["required_gates"].append("human-plan")
+    if risk == "R3":
+        data["required_gates"].extend(["security", "canary"])
+    atomic_json_write(Path(output), data)
+
+
+def update_state(manifest_path: Path, state: str, actor: str) -> None:
+    if state not in STATES:
+        fail(f"unknown workflow state: {state}")
+    data = load_json(manifest_path)
+    current = data.get("state")
+    if current not in TRANSITIONS or state not in TRANSITIONS[current]:
+        fail(f"invalid workflow transition: {current} -> {state}")
+    timestamp = utc_now()
+    data["state"] = state
+    data["updated_at"] = timestamp
+    data.setdefault("state_history", []).append({"state": state, "at": timestamp, "actor": actor})
+    atomic_json_write(manifest_path, data)
+
+
+def record_agent(manifest_path: Path, role: str, provider: str, identifier: str) -> None:
+    data = load_json(manifest_path)
+    data.setdefault("agents", {})[role] = {"provider": provider, "identifier": identifier, "recorded_at": utc_now()}
+    data["updated_at"] = utc_now()
+    atomic_json_write(manifest_path, data)
+
+
+def compare_inventory(before_path: Path, after_path: Path) -> None:
+    before, after = load_json(before_path), load_json(after_path)
+    failures = []
+    for key, label in (("skipped", "skipped tests"), ("test_files", "test files"), ("tests", "test count")):
+        if after[key] < before[key] if key != "skipped" else after[key] > before[key]:
+            failures.append(f"{label} changed unsafely: {before[key]} -> {after[key]}")
+    if before.get("assertions") is not None and after.get("assertions") is not None and after["assertions"] < before["assertions"]:
+        failures.append(f"assertions decreased: {before['assertions']} -> {after['assertions']}")
+    if failures:
+        fail("; ".join(failures))
+    print("Test inventory comparison: PASS")
+
+
+def _required_review_files(risk: str) -> list[str]:
+    return ["correctness-review.json"] + (["security-review.json"] if risk in {"R2", "R3", "R4"} else [])
+
+
+def validate_run(root: Path, run_dir: Path) -> None:
+    manifest_path = run_dir / "manifest.json"
+    if not manifest_path.is_file():
+        fail(f"missing run manifest: {manifest_path}")
+    manifest = validate_json(manifest_path, root / "ai/schemas/run-manifest.schema.json")
+    if manifest["configuration_hash"] != repository_fingerprint(root):
+        fail("workflow configuration changed after the run was created")
+    if manifest["skills_lock_hash"] != file_sha256(root / "ai/skills/installed-lock.json"):
+        fail("installed skill lock changed after the run was created")
+    state = manifest["state"]
+    state_index = STATES.index(state) if state in STATES[:12] else -1
+    mapping = {
+        "plan.json": "plan.schema.json", "implementation.json": "implementation.schema.json",
+        "correctness-review.json": "review.schema.json", "security-review.json": "review.schema.json",
+        "remediation.json": "remediation.schema.json", "verification.json": "verification.schema.json",
+        "human-plan-approval.json": "human-plan-approval.schema.json",
+    }
+    required: list[str] = []
+    if state_index >= STATES.index("PLAN_READY"):
+        required.append("plan.json")
+    if state_index >= STATES.index("IMPLEMENTING") and manifest["risk"] in {"R3", "R4"}:
+        required.append("human-plan-approval.json")
+    if state_index >= STATES.index("FAST_GATE_PASSED"):
+        required.extend(["implementation.json", "fast-gate.log"])
+    if state_index >= STATES.index("REVIEWING"):
+        required.append("implementation.diff")
+    if state_index >= STATES.index("REMEDIATING"):
+        required.extend(_required_review_files(manifest["risk"]))
+    if state_index >= STATES.index("VERIFYING"):
+        required.extend(_required_review_files(manifest["risk"]))
+        review_has_findings = any(
+            load_json(run_dir / name).get("result") == "FINDINGS"
+            for name in _required_review_files(manifest["risk"])
+            if (run_dir / name).is_file()
+        )
+        if review_has_findings:
+            required.append("remediation.json")
+        required.append("verification.json")
+    if state_index >= STATES.index("FULL_GATE_PASSED"):
+        required.append("full-gate.log")
+
+    missing = sorted({name for name in required if not (run_dir / name).is_file()})
+    if missing:
+        fail(f"run {state} misses required artifacts: {', '.join(missing)}")
+    for artifact, schema in mapping.items():
+        path = run_dir / artifact
+        if path.is_file():
+            validate_json(path, root / "ai/schemas" / schema)
+    if "human-plan-approval.json" in required:
+        verify_plan_approval(root, run_dir / "human-plan-approval.json", run_dir / "plan.json")
+    if state_index >= STATES.index("FULL_GATE_PASSED"):
+        verification = load_json(run_dir / "verification.json")
+        if verification.get("result") != "PASS":
+            fail(f"run cannot be {state} with verification result {verification.get('result')}")
+    print(f"Run artifacts required for {state}: PASS ({run_dir})")
+
+
+def extract_artifact(log_path: Path, output_path: Path, schema_path: Path) -> None:
+    text = log_path.read_text(encoding="utf-8", errors="replace")
+    matches = re.findall(r"BEGIN_AI_ARTIFACT\s*(\{.*?\})\s*END_AI_ARTIFACT", text, flags=re.DOTALL)
+    if not matches:
+        fail(f"no BEGIN_AI_ARTIFACT/END_AI_ARTIFACT block in {log_path}")
+    try:
+        data = json.loads(matches[-1])
+    except json.JSONDecodeError as exc:
+        fail(f"invalid structured artifact in {log_path}: {exc}")
+    atomic_json_write(output_path, data)
+    validate_json(output_path, schema_path)
+
+
+def make_empty_remediation(output: Path, specification: str) -> None:
+    atomic_json_write(output, {
+        "schema_version": "1.0.0", "specification": specification, "dispositions": [],
+        "changed_files": [], "gate_result": "NOT_RUN", "remaining_risks": [],
+    })
+
+
+def verification_result(path: Path) -> None:
+    result = load_json(path).get("result")
+    if result not in {"PASS", "FAIL", "NEEDS_HUMAN_DECISION"}:
+        fail(f"invalid verification result in {path}")
+    print(result)
+
+
+def manifest_field(path: Path, field: str) -> None:
+    data = load_json(path)
+    value = data.get(field)
+    if not isinstance(value, (str, int, float, bool)) or value == "":
+        fail(f"manifest field is missing or not scalar: {field}")
+    print(value)
+
+
+def manifest_last_actor(path: Path) -> None:
+    data = load_json(path)
+    history = data.get("state_history")
+    if not isinstance(history, list) or not history or not isinstance(history[-1].get("actor"), str):
+        fail("manifest has no state_history actor")
+    print(history[-1]["actor"])
+
+
+def json_field(path: Path, field: str) -> None:
+    data = load_json(path)
+    value = data.get(field)
+    if not isinstance(value, (str, int, float, bool)) or value == "":
+        fail(f"JSON field is missing or not scalar: {field}")
+    print(value)
+
+
+def verify_plan_approval(root: Path, approval_path: Path, plan_path: Path) -> None:
+    approval = validate_json(approval_path, root / "ai/schemas/human-plan-approval.schema.json")
+    plan = load_json(plan_path)
+    if approval["decision"] != "APPROVED":
+        fail("human plan approval is not APPROVED")
+    if approval["specification"] != plan.get("specification"):
+        fail("human plan approval specification does not match plan.json")
+    if approval["plan_sha256"] != file_sha256(plan_path):
+        fail("human plan approval does not match plan.json")
+    print("Human plan approval: PASS")
+
+
+def create_plan_approval(plan_path: Path, output: Path, approved_by: str, notes: str) -> None:
+    plan = load_json(plan_path)
+    specification = plan.get("specification")
+    if not isinstance(specification, str) or not specification:
+        fail("plan.json has no specification")
+    atomic_json_write(output, {
+        "schema_version": "1.0.0",
+        "specification": specification,
+        "plan_sha256": file_sha256(plan_path),
+        "decision": "APPROVED",
+        "approved_by": approved_by,
+        "approved_at": utc_now(),
+        "notes": notes,
+    })
+
+
+def reviews_need_remediation(paths: list[Path]) -> None:
+    needs = any(load_json(path).get("result") == "FINDINGS" for path in paths)
+    print("yes" if needs else "no")
+
+
+def resolve_inside(root: Path, target: Path) -> None:
+    root_resolved, target_resolved = root.resolve(), target.resolve()
+    try:
+        target_resolved.relative_to(root_resolved)
+    except ValueError:
+        fail(f"target is outside allowed root: {target_resolved}")
+    if target_resolved == root_resolved:
+        fail("target must be a child of the allowed root")
+    print(target_resolved)
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        fail("missing command", 2)
+    command, args = sys.argv[1], sys.argv[1:]
+    if command == "validate-starter" and len(args) == 2:
+        validate_starter(Path(args[1]))
+    elif command == "validate-json" and len(args) == 3:
+        validate_json(Path(args[1]), Path(args[2]))
+    elif command == "create-manifest":
+        create_manifest(args)
+    elif command == "update-state" and len(args) in {3, 4}:
+        update_state(Path(args[1]), args[2], args[3] if len(args) == 4 else "workflow")
+    elif command == "record-agent" and len(args) == 5:
+        record_agent(Path(args[1]), args[2], args[3], args[4])
+    elif command == "compare-inventory" and len(args) == 3:
+        compare_inventory(Path(args[1]), Path(args[2]))
+    elif command == "validate-run" and len(args) == 3:
+        validate_run(Path(args[1]), Path(args[2]))
+    elif command == "extract-artifact" and len(args) == 4:
+        extract_artifact(Path(args[1]), Path(args[2]), Path(args[3]))
+    elif command == "make-empty-remediation" and len(args) == 3:
+        make_empty_remediation(Path(args[1]), args[2])
+    elif command == "verification-result" and len(args) == 2:
+        verification_result(Path(args[1]))
+    elif command == "manifest-field" and len(args) == 3:
+        manifest_field(Path(args[1]), args[2])
+    elif command == "manifest-last-actor" and len(args) == 2:
+        manifest_last_actor(Path(args[1]))
+    elif command == "json-field" and len(args) == 3:
+        json_field(Path(args[1]), args[2])
+    elif command == "verify-plan-approval" and len(args) == 4:
+        verify_plan_approval(Path(args[1]), Path(args[2]), Path(args[3]))
+    elif command == "create-plan-approval" and len(args) in {4, 5}:
+        create_plan_approval(Path(args[1]), Path(args[2]), args[3], args[4] if len(args) == 5 else "")
+    elif command == "reviews-need-remediation" and len(args) >= 2:
+        reviews_need_remediation([Path(item) for item in args[1:]])
+    elif command == "fingerprint" and len(args) == 2:
+        print(repository_fingerprint(Path(args[1])))
+    elif command == "resolve-inside" and len(args) == 3:
+        resolve_inside(Path(args[1]), Path(args[2]))
+    else:
+        fail(f"invalid arguments for command: {command}", 2)
+
+
+if __name__ == "__main__":
+    main()

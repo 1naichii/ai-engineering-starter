@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai/schemas/implementation.schema.json",
+  "title": "Implementation evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "specification",
+    "status",
+    "requirements_implemented",
+    "files_changed",
+    "tests_added",
+    "commands_run",
+    "deviations",
+    "remaining_risks"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "specification": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["IMPLEMENTED", "PARTIAL", "NEEDS_HUMAN_DECISION"] },
+    "requirements_implemented": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "files_changed": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "tests_added": { "type": "array", "items": { "type": "string" } },
+    "commands_run": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["command", "result"],
+        "properties": {
+          "command": { "type": "string", "minLength": 1 },
+          "result": { "enum": ["PASS", "FAIL", "NOT_RUN"] }
+        }
+      }
+    },
+    "deviations": { "type": "array", "items": { "type": "string" } },
+    "remaining_risks": { "type": "array", "items": { "type": "string" } }
+  }
+}

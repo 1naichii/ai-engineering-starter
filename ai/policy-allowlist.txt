@@ -1,0 +1,3 @@
+# Human-reviewed exception IDs, one per line. An exception is honored only when
+# the changed line contains AI-POLICY-EXCEPTION:<ID>. Any change to this file
+# itself causes the diff policy check to fail for human review.

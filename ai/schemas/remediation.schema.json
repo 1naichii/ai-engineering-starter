@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai/schemas/remediation.schema.json",
+  "title": "Review remediation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "specification", "dispositions", "changed_files", "gate_result"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "specification": { "type": "string", "minLength": 1 },
+    "dispositions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_id", "status", "rationale", "evidence", "regression_tests"],
+        "properties": {
+          "finding_id": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["ACCEPTED", "REJECTED_WITH_EVIDENCE", "NEEDS_HUMAN_DECISION"] },
+          "rationale": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "regression_tests": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "changed_files": { "type": "array", "items": { "type": "string" } },
+    "gate_result": { "enum": ["PASS", "FAIL", "NOT_RUN"] },
+    "remaining_risks": { "type": "array", "items": { "type": "string" } }
+  }
+}

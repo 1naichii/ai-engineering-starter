@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0.0",
+  "review_type": "correctness",
+  "specification": "specs/active/SPEC-001-example.md",
+  "base_ref": "origin/main",
+  "result": "PASS",
+  "findings": [],
+  "evidence_reviewed": ["Complete base-to-head diff", "Fast-gate result"],
+  "limitations": ["A pass does not prove absence of defects."]
+}

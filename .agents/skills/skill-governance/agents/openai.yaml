@@ -1,0 +1,6 @@
+interface:
+  display_name: "Skill Governance"
+  short_description: "Audit and route installed agent skills safely"
+  default_prompt: "Use $skill-governance to assess an installed skill and propose safe agent assignments."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/SPEC-001-example.md",
+  "plan_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "decision": "APPROVED",
+  "approved_by": "human-owner",
+  "approved_at": "2026-07-20T00:00:00Z",
+  "notes": "Approved for staged implementation."
+}

@@ -1,0 +1,12 @@
+.ai-workflow.env
+.claude/settings.local.json
+.worktrees/
+ai/runs/*
+!ai/runs/.gitkeep
+!ai/runs/README.md
+ai/skills/staging/*
+!ai/skills/staging/.gitkeep
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db

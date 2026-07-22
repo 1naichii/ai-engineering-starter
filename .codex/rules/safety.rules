@@ -1,0 +1,66 @@
+# Rules affect command escalation outside the sandbox. They complement, but do
+# not replace, the sandbox, AGENTS.md, project permissions, and CI protections.
+
+prefix_rule(
+    pattern = ["git", "stash"],
+    decision = "forbidden",
+    justification = "Do not move shared worktree state into the stash; commit scoped work in the assigned branch or ask the human owner.",
+    match = ["git stash", "git stash pop", "git stash push -m temporary"],
+)
+
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+    justification = "Do not discard worktree state; revert only explicitly approved files with a recoverable method.",
+    match = ["git reset --hard", "git reset --hard HEAD"],
+)
+
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "forbidden",
+    justification = "Do not delete untracked repository files; inspect and remove explicitly approved targets only.",
+    match = ["git clean -fd", "git clean -fdx"],
+)
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "forbidden",
+    justification = "This workflow stops before push; hand the reviewed branch to a human or authorized release workflow.",
+    match = ["git push", "git push origin feature", "git push --force"],
+)
+
+prefix_rule(
+    pattern = ["rm", "-rf"],
+    decision = "prompt",
+    justification = "Verify the resolved target is narrow and within the assigned workspace before recursive deletion.",
+)
+
+prefix_rule(
+    pattern = ["kubectl", "delete"],
+    decision = "forbidden",
+    justification = "Agents do not delete cluster resources; prepare a reviewed human execution plan.",
+)
+
+prefix_rule(
+    pattern = ["terraform", "destroy"],
+    decision = "forbidden",
+    justification = "Agents do not destroy infrastructure; prepare a reviewed human execution plan.",
+)
+
+prefix_rule(
+    pattern = ["git", "status"],
+    decision = "allow",
+    justification = "Read-only repository inspection.",
+)
+
+prefix_rule(
+    pattern = ["git", "diff"],
+    decision = "allow",
+    justification = "Read-only change inspection.",
+)
+
+prefix_rule(
+    pattern = ["git", "log"],
+    decision = "allow",
+    justification = "Read-only history inspection.",
+)

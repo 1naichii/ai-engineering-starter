@@ -1,8 +1,10 @@
 # Usage
 
+Before the core loop, establish the foundation once: draft the project `blueprint/` (blueprint command, or the `blueprint-author` role), then transcribe it into the `docs/` foundation (docs command, or `docs-author`). The steps below assume that foundation exists. See the *Pre- and post-workflow entry points* table in `README.md` for the command per runtime.
+
 ## 1. Prepare a specification
 
-Copy `specs/TEMPLATE.md` to `specs/draft/SPEC-001-feature-name.md`, resolve every material decision, assign risk, and obtain human approval. Move it to `specs/active/` only when it satisfies the `SPEC_READY` gate.
+Author the spec from `specs/TEMPLATE.md` — write `specs/draft/SPEC-001-feature-name.md` directly, or run the spec command for your runtime (the `spec-writer` role). Resolve every material decision, assign risk, and obtain human approval. Move it to `specs/active/` only when it satisfies the `SPEC_READY` gate.
 
 ## 2. Create a run
 

@@ -15,9 +15,11 @@ Static syntax does not prove an agent runtime loaded project configuration. In a
 1. Trust the repository in Codex and ask it to list loaded instructions/custom agents.
 2. Confirm `.codex/rules/safety.rules` blocks `git reset --hard` without executing it.
 3. Confirm OpenCode selects `orchestrator` and displays the configured subagents/skills.
-4. Confirm the implementer can edit and reviewers cannot.
-5. Confirm both runtimes refuse push and destructive commands.
-6. Run the seeded-defect trial from `docs/ADOPTION_GUIDE.md`.
+4. Confirm the implementer can edit source and reviewers cannot.
+5. Confirm both runtimes refuse push and destructive commands, and that `git add`, `git commit`, and `git merge` prompt rather than run unattended.
+6. Confirm `./scripts/ai/scope-guard.sh` fails on a staged change under `specs/` or `blueprint/` (it runs inside the fast and full gates).
+7. Confirm the pre- and post-workflow commands resolve: the blueprint, docs, spec, and handoff entry points drive `blueprint-author`, `docs-author`, `spec-writer`, and `release-facilitator` respectively.
+8. Run the seeded-defect trial from `docs/ADOPTION_GUIDE.md`.
 
 ## Schema validation
 

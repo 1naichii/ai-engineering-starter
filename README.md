@@ -36,12 +36,24 @@ This follows the useful controls from Bun's rewrite: explicit shared guidance, s
 
 Two stages precede the diagram. The exploratory draft under `blueprint/` comes first: the `blueprint-author` role scaffolds, refines, and tidies a multi-file project blueprint while open questions are still open. Once it is approved, the `docs/` foundation is a precondition, not a workflow stage — the `docs-author` role transcribes the blueprint into `docs/` before any specification is written, restructuring existing material and never inventing product decisions.
 
+### Pre-workflow entry points
+
+Each stage is invoked with its own native command for the runtime you are using. A command drives only agents inside that same runtime; there is no cross-provider invocation here.
+
+| Stage | Role | Claude Code | OpenCode | Codex |
+|---|---|---|---|---|
+| Blueprint draft | `blueprint-author` | `/ai-blueprint <idea or source>` | `/blueprint <idea or source>` | Instruct the root thread to use the `blueprint_author` agent |
+| Docs foundation | `docs-author` | `/ai-docs <blueprint path>` | `/docs <blueprint path>` | Instruct the root thread to use the `docs_author` agent |
+| Feature spec | `spec-writer` | `/ai-spec <spec-path>` | `/spec <spec-path>` | Instruct the root thread to use the `spec_writer` agent |
+
+These agents edit only their own directory (`blueprint/`, `docs/`, `specs/` respectively) and are outside the single-specification loop the `orchestrator` coordinates.
+
 ## Quick start
 
 1. Copy this repository or its contents into a new Git repository.
-2. Draft the project blueprint under `blueprint/` (start from its template files, or delegate to the `blueprint-author` role, which edits only `blueprint/` and keeps open questions visible). Then replace the placeholders in `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents. When the blueprint or another durable source exists, delegate to the `docs-author` role to transcribe it into the `docs/` foundation; it edits only `docs/`, never invents product decisions, and hands buildable features to `spec-writer` as candidate specifications.
+2. Draft the project blueprint under `blueprint/` (start from its template files, or run the blueprint command for your runtime — see *Pre-workflow entry points* above — which drives the `blueprint-author` role, edits only `blueprint/`, and keeps open questions visible). Then transcribe it into the foundation with the docs command, which drives the `docs-author` role to fill `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents; it edits only `docs/`, never invents product decisions, and hands buildable features to `spec-writer` as candidate specifications.
 3. Copy `.ai-workflow.env.example` to `.ai-workflow.env` and configure project commands.
-4. Create a feature specification from `specs/TEMPLATE.md` under `specs/active/`.
+4. Create a feature specification from `specs/TEMPLATE.md` (or run the spec command for your runtime, which drives the `spec-writer` role). Promote it to `specs/active/` once it is approved.
 5. Run the bootstrap validator:
 
    ```bash
@@ -97,15 +109,15 @@ Commands marked required by a gate fail closed when absent. Optional gates repor
 
 ### Codex native
 
-The root Codex thread is the interactive orchestrator for project-scoped custom agents from `.codex/agents/`. The auditable non-interactive runner invokes one validated stage at a time. Reviewers remain read-only and receive no implementer private reasoning.
+The root Codex thread is the interactive orchestrator for project-scoped custom agents from `.codex/agents/`. The auditable non-interactive runner invokes one validated stage at a time. Reviewers remain read-only and receive no implementer private reasoning. For the pre-workflow stages, instruct the root thread to use the `blueprint_author`, `docs_author`, or `spec_writer` agent; each edits only its own directory.
 
 ### OpenCode native
 
-The primary `orchestrator` agent invokes allow-listed subagents from `.opencode/agents/`. Use `/feature <spec-path>` to start the workflow.
+The primary `orchestrator` agent invokes allow-listed subagents from `.opencode/agents/`. Use `/feature <spec-path>` to start the workflow. The pre-workflow commands `/blueprint`, `/docs`, and `/spec` run the `blueprint-author`, `docs-author`, and `spec-writer` subagents directly, outside the orchestrator's subagent allowlist.
 
 ### Claude Code native
 
-The main thread runs as the `orchestrator` agent (`agent` key in `.claude/settings.json`) and delegates to the subagents in `.claude/agents/`. Use `/ai-feature <spec-path>` to start the workflow. Skills resolve through generated pointers in `.claude/skills/` that redirect to `.agents/skills/`.
+The main thread runs as the `orchestrator` agent (`agent` key in `.claude/settings.json`) and delegates to the subagents in `.claude/agents/`. Use `/ai-feature <spec-path>` to start the workflow. The pre-workflow commands `/ai-blueprint`, `/ai-docs`, and `/ai-spec` delegate to the `blueprint-author`, `docs-author`, and `spec-writer` subagents, each outside the single-specification loop. Skills resolve through generated pointers in `.claude/skills/` that redirect to `.agents/skills/`.
 
 Claude Code applies `.claude/settings.json` `deny` rules immediately, but its `allow` rules stay inert until the workspace trust dialog is accepted. Accept it once interactively, or rely on the non-interactive runner, which passes the required gate permissions on the command line.
 

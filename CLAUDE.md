@@ -26,6 +26,7 @@ The earliest stage is the exploratory draft under `blueprint/`. It captures prod
 - The draft is allowed to be tentative and to propose options, but every unresolved decision stays visible as an open question; a tentative choice is labelled tentative and never presented as settled.
 - Version history under `blueprint/` is accumulative: append a new version, never rewrite past decisions.
 - Nothing in `blueprint/` is implemented directly. It is promoted downstream: `docs-author` transcribes it into `docs/`, and `spec-writer` turns its features into `specs/`.
+- Entry point: the blueprint command for your runtime (Claude Code `/ai-blueprint`, OpenCode `/blueprint`, or the Codex `blueprint_author` agent). Each drives only agents inside that runtime; there is no cross-provider invocation.
 
 ## Foundation authoring
 
@@ -35,6 +36,7 @@ The `docs/` foundation must exist before the specification workflow runs; the wo
 - It restructures existing source material and never invents product decisions, requirements, or invariants. It preserves exact numbers, version pins, thresholds, and binding contracts verbatim.
 - Material that describes a feature to build is not foundation; `docs-author` records it as a candidate specification and hands it to `spec-writer`.
 - Runs before the spec workflow and is not delegated by the `orchestrator`, which coordinates a single active specification.
+- Entry point: the docs command for your runtime (Claude Code `/ai-docs`, OpenCode `/docs`, or the Codex `docs_author` agent). Specifications are then authored with the spec command (`/ai-spec`, `/spec`, or the Codex `spec_writer` agent).
 
 ## Required workflow
 

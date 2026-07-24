@@ -6,6 +6,11 @@
       "optional": ["workflow-retrospective"],
       "denied": []
     },
+    "blueprint-author": {
+      "required": ["blueprint-authoring"],
+      "optional": [],
+      "denied": []
+    },
     "docs-author": {
       "required": ["docs-authoring"],
       "optional": [],

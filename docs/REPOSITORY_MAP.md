@@ -3,6 +3,7 @@
 | Path | Purpose |
 |---|---|
 | `AGENTS.md` | Small, always-on portable instructions |
+| `blueprint/` | Exploratory multi-file project draft, upstream of `docs/` and `specs/` |
 | `docs/` | Product, architecture, policy, and operating sources of truth |
 | `specs/` | Draft, active, and completed feature contracts |
 | `.agents/skills/` | Shared role procedures; the single source of truth for every provider |
@@ -28,6 +29,7 @@
 
 ## Separation of concerns
 
+- Exploratory intent lives in the `blueprint/` draft, upstream and non-authoritative.
 - Product truth lives in specifications and domain documents.
 - Reusable role procedure lives in shared skills.
 - Vendor adapters stay thin and native.

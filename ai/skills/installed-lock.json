@@ -2,6 +2,14 @@
   "schema_version": "1.0.0",
   "skills": [
     {
+      "name": "blueprint-authoring",
+      "path": ".agents/skills/blueprint-authoring",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "90bdf1edc56285ea91e9b1aeb39b793ed8f5df650b5cbf1ce556cbe080464ef8",
+      "trust": "repository"
+    },
+    {
       "name": "correctness-review",
       "path": ".agents/skills/correctness-review",
       "source": "repository",

@@ -18,9 +18,18 @@ For authentication, authorization, sensitive data, public APIs, infrastructure, 
 
 Do not invent missing product decisions. Record material ambiguity and stop before implementation.
 
+## Blueprint drafting
+
+The earliest stage is the exploratory draft under `blueprint/`. It captures product intent, technical direction, scope, and open questions before anything is authoritative. The `blueprint-author` role scaffolds, refines, and tidies this multi-file draft.
+
+- `blueprint-author` edits only `blueprint/`. It does not read or write `docs/`, `specs/`, code, or configuration.
+- The draft is allowed to be tentative and to propose options, but every unresolved decision stays visible as an open question; a tentative choice is labelled tentative and never presented as settled.
+- Version history under `blueprint/` is accumulative: append a new version, never rewrite past decisions.
+- Nothing in `blueprint/` is implemented directly. It is promoted downstream: `docs-author` transcribes it into `docs/`, and `spec-writer` turns its features into `specs/`.
+
 ## Foundation authoring
 
-The `docs/` foundation must exist before the specification workflow runs; the workflow reads it but does not create it. When a durable source already exists (a blueprint, design note set, or prior document), the `docs-author` role transcribes and restructures it into the correct `docs/` files.
+The `docs/` foundation must exist before the specification workflow runs; the workflow reads it but does not create it. When a durable source already exists (an approved `blueprint/`, design note set, or prior document), the `docs-author` role transcribes and restructures it into the correct `docs/` files.
 
 - `docs-author` edits only `docs/`. It does not touch `specs/`, application code, tests, configuration, or scripts.
 - It restructures existing source material and never invents product decisions, requirements, or invariants. It preserves exact numbers, version pins, thresholds, and binding contracts verbatim.

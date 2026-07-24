@@ -34,12 +34,12 @@ human-approved specification
 
 This follows the useful controls from Bun's rewrite: explicit shared guidance, small trials before scaling, one implementer, two adversarial reviewers, a fixer, isolated worktrees, deterministic validation, and process changes when repeated agent mistakes appear.
 
-The `docs/` foundation is a precondition, not a workflow stage. When a durable source exists, the `docs-author` role transcribes it into `docs/` before any specification is written; it restructures existing material and never invents product decisions.
+Two stages precede the diagram. The exploratory draft under `blueprint/` comes first: the `blueprint-author` role scaffolds, refines, and tidies a multi-file project blueprint while open questions are still open. Once it is approved, the `docs/` foundation is a precondition, not a workflow stage — the `docs-author` role transcribes the blueprint into `docs/` before any specification is written, restructuring existing material and never inventing product decisions.
 
 ## Quick start
 
 1. Copy this repository or its contents into a new Git repository.
-2. Replace the placeholders in `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents. When a durable source already exists (a blueprint or design note set), delegate to the `docs-author` role to transcribe it into the `docs/` foundation; it edits only `docs/`, never invents product decisions, and hands buildable features to `spec-writer` as candidate specifications.
+2. Draft the project blueprint under `blueprint/` (start from its template files, or delegate to the `blueprint-author` role, which edits only `blueprint/` and keeps open questions visible). Then replace the placeholders in `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents. When the blueprint or another durable source exists, delegate to the `docs-author` role to transcribe it into the `docs/` foundation; it edits only `docs/`, never invents product decisions, and hands buildable features to `spec-writer` as candidate specifications.
 3. Copy `.ai-workflow.env.example` to `.ai-workflow.env` and configure project commands.
 4. Create a feature specification from `specs/TEMPLATE.md` under `specs/active/`.
 5. Run the bootstrap validator:

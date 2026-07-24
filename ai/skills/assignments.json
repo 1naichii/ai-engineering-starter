@@ -6,6 +6,11 @@
       "optional": ["workflow-retrospective"],
       "denied": []
     },
+    "docs-author": {
+      "required": ["docs-authoring"],
+      "optional": [],
+      "denied": []
+    },
     "spec-writer": {
       "required": ["feature-specification"],
       "optional": [],

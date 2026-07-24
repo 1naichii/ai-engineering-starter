@@ -10,6 +10,14 @@
       "trust": "repository"
     },
     {
+      "name": "docs-authoring",
+      "path": ".agents/skills/docs-authoring",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "b2ade487442ab847f2150d7a05bb5240092e0cf231036fe1ac10cb27a99303cc",
+      "trust": "repository"
+    },
+    {
       "name": "failure-triage",
       "path": ".agents/skills/failure-triage",
       "source": "repository",

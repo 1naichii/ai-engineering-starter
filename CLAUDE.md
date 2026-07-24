@@ -18,6 +18,15 @@ For authentication, authorization, sensitive data, public APIs, infrastructure, 
 
 Do not invent missing product decisions. Record material ambiguity and stop before implementation.
 
+## Foundation authoring
+
+The `docs/` foundation must exist before the specification workflow runs; the workflow reads it but does not create it. When a durable source already exists (a blueprint, design note set, or prior document), the `docs-author` role transcribes and restructures it into the correct `docs/` files.
+
+- `docs-author` edits only `docs/`. It does not touch `specs/`, application code, tests, configuration, or scripts.
+- It restructures existing source material and never invents product decisions, requirements, or invariants. It preserves exact numbers, version pins, thresholds, and binding contracts verbatim.
+- Material that describes a feature to build is not foundation; `docs-author` records it as a candidate specification and hands it to `spec-writer`.
+- Runs before the spec workflow and is not delegated by the `orchestrator`, which coordinates a single active specification.
+
 ## Required workflow
 
 For non-trivial code changes:

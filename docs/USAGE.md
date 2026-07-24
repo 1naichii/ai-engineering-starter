@@ -147,10 +147,14 @@ Required project commands fail with exit 78 when not configured. Fix `.ai-workfl
 
 ## 11. Complete and clean up
 
-After human merge, remove a worktree only with an explicit path:
+The runner stops at `READY_FOR_HUMAN`. Use the release handoff command for your runtime (`/ai-handoff`, `/handoff`, or the Codex `release_facilitator` agent) to get a go/no-go readiness briefing from the run ledger, then make the merge decision yourself.
+
+After you merge, record the state, archive the spec, and clean up. The handoff agent runs these for you (each prompts), or run them directly:
 
 ```bash
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json MERGED you
+./scripts/ai/complete-spec.sh specs/active/SPEC-001-feature-name.md ai/runs/<run-id>/manifest.json
 ./scripts/ai/cleanup-worktree.sh .worktrees/spec-001
 ```
 
-The cleanup script refuses paths outside `AI_WORKTREE_ROOT` and refuses dirty worktrees.
+`complete-spec.sh` moves the spec from `specs/active/` to `specs/completed/` with `git mv`, and refuses unless the run manifest is `MERGED` or later. `cleanup-worktree.sh` refuses paths outside `AI_WORKTREE_ROOT` and refuses dirty worktrees. Merge, push, canary, and release remain human actions; no agent performs them.

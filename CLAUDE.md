@@ -54,6 +54,16 @@ For non-trivial code changes:
 
 The implementer does not review its own work. Reviewers do not receive the implementer's private reasoning.
 
+## Release handoff
+
+The runner stops at `READY_FOR_HUMAN`; merge, canary, and release are human decisions. The `release-facilitator` role assists that tail without performing it.
+
+- It briefs the human with a read-only go/no-go report from the run ledger (`ai/runs/<run_id>/`) and the Definition of done, then waits for the human to confirm the merge.
+- It never merges, pushes, deploys, runs canary, or operates production.
+- After a confirmed merge, it runs only the audited finalization scripts: `update-run-state.sh` (record `MERGED`/`CANARY`/`RELEASED`), `complete-spec.sh` (archive the spec `specs/active/` to `specs/completed/`, refusing unless the run is `MERGED` or later), and `cleanup-worktree.sh`.
+- Its only mutation is moving the spec file; it edits no code, tests, `docs/`, `blueprint/`, or specification content.
+- Entry point: `/ai-handoff` (Claude Code), `/handoff` (OpenCode), or the Codex `release_facilitator` agent.
+
 ## Scope control
 
 - Work only on the active specification or assigned issue.

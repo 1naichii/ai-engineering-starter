@@ -36,17 +36,18 @@ This follows the useful controls from Bun's rewrite: explicit shared guidance, s
 
 Two stages precede the diagram. The exploratory draft under `blueprint/` comes first: the `blueprint-author` role scaffolds, refines, and tidies a multi-file project blueprint while open questions are still open. Once it is approved, the `docs/` foundation is a precondition, not a workflow stage — the `docs-author` role transcribes the blueprint into `docs/` before any specification is written, restructuring existing material and never inventing product decisions.
 
-### Pre-workflow entry points
+### Pre- and post-workflow entry points
 
-Each stage is invoked with its own native command for the runtime you are using. A command drives only agents inside that same runtime; there is no cross-provider invocation here.
+Each stage outside the core loop is invoked with its own native command for the runtime you are using. A command drives only agents inside that same runtime; there is no cross-provider invocation here.
 
 | Stage | Role | Claude Code | OpenCode | Codex |
 |---|---|---|---|---|
 | Blueprint draft | `blueprint-author` | `/ai-blueprint <idea or source>` | `/blueprint <idea or source>` | Instruct the root thread to use the `blueprint_author` agent |
 | Docs foundation | `docs-author` | `/ai-docs <blueprint path>` | `/docs <blueprint path>` | Instruct the root thread to use the `docs_author` agent |
 | Feature spec | `spec-writer` | `/ai-spec <spec-path>` | `/spec <spec-path>` | Instruct the root thread to use the `spec_writer` agent |
+| Release handoff | `release-facilitator` | `/ai-handoff <run dir or spec>` | `/handoff <run dir or spec>` | Instruct the root thread to use the `release_facilitator` agent |
 
-These agents edit only their own directory (`blueprint/`, `docs/`, `specs/` respectively) and are outside the single-specification loop the `orchestrator` coordinates.
+The pre-workflow agents edit only their own directory (`blueprint/`, `docs/`, `specs/`). The post-workflow `release-facilitator` runs at `READY_FOR_HUMAN`: it briefs the human with a go/no-go report and, only after a confirmed merge, runs the safe finalization scripts (archive the spec to `specs/completed/`, record run state, clean up the worktree). It never merges, pushes, or deploys. All are outside the single-specification loop the `orchestrator` coordinates.
 
 ## Quick start
 

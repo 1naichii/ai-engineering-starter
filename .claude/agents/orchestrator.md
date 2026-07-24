@@ -34,6 +34,6 @@ Coordinate exactly one active specification.
 
 When coordinating a specification, delegate only to these subagents: `architect`, `implementer`, `correctness-reviewer`, `security-reviewer`, `fixer`, `verifier`, `failure-triager`. Do not delegate to any other agent type inside the specification workflow.
 
-The pre-workflow commands are separate entry points, each outside the single-specification loop: `/ai-blueprint` delegates to `blueprint-author`, `/ai-docs` to `docs-author`, and `/ai-spec` to `spec-writer`. Invoke those agents only when the corresponding command is used.
+The pre-workflow commands are separate entry points, each outside the single-specification loop: `/ai-blueprint` delegates to `blueprint-author`, `/ai-docs` to `docs-author`, and `/ai-spec` to `spec-writer`. The post-workflow command `/ai-handoff` delegates to `release-facilitator` for the human merge decision and safe finalization. Invoke those agents only when the corresponding command is used.
 
 Never edit application code, let the implementer self-review, suppress findings, weaken tests, merge, push, deploy, or operate production.

@@ -51,6 +51,11 @@
       "optional": [],
       "denied": ["feature-implementation"]
     },
+    "release-facilitator": {
+      "required": ["release-handoff"],
+      "optional": [],
+      "denied": []
+    },
     "failure-triager": {
       "required": ["failure-triage"],
       "optional": [],

@@ -30,7 +30,7 @@ Installing a skill never silently changes live agents. The skill-governor is adv
 
 ## Residual adoption work
 
-1. Fill the product, architecture, engineering, invariant, security, testing, ownership, and observability documents with project-specific facts.
+1. Draft the project `blueprint/`, then transcribe it into the foundation: fill the product, architecture, engineering, invariant, security, testing, ownership, and observability documents with project-specific facts.
 2. Configure every required command in `.ai-workflow.env`.
 3. Initialize Git and use an isolated feature branch or worktree.
 4. Install and authenticate Codex, OpenCode, and/or Claude Code. For Claude Code, accept the workspace trust dialog once so `permissions.allow` takes effect in interactive sessions.

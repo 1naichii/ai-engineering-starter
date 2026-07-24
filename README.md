@@ -4,7 +4,7 @@ Starter repository for specification-driven software delivery with independent a
 
 ## What this repository provides
 
-- One portable instruction layer: `AGENTS.md`, `docs/`, `specs/`, and `.agents/skills/`.
+- One portable instruction layer: `AGENTS.md`, `blueprint/`, `docs/`, `specs/`, and `.agents/skills/`.
 - Native Codex adapters under `.codex/`.
 - Native OpenCode adapters under `.opencode/` and `opencode.json`.
 - Native Claude Code adapters under `.claude/`.
@@ -13,28 +13,50 @@ Starter repository for specification-driven software delivery with independent a
 - Stack-neutral quality-gate wrappers under `scripts/ai/` and `scripts/ci/`.
 - Worktree isolation and native/cross-provider runner examples.
 - A staged skill supply chain with deterministic scanning, a read-only `skill-governor`, human approval, and generated role mappings.
+- A full lifecycle of provider-native roles: `blueprint-author`, `docs-author`, `spec-writer`, `architect`, `implementer`, two adversarial reviewers, `fixer`, `verifier`, and `release-facilitator`.
+- Edit-scope enforcement: a scope guard hard-locks implementation out of `specs/`, `blueprint/`, and `docs/`, and staging, committing, and merging prompt for a human in every provider.
 
 ## Workflow
 
-```text
-human-approved specification
-        -> architect
-        -> implementer
-        -> fast gate
-        -> correctness reviewer ─┐
-                                 ├─ independent contexts
-        -> security reviewer ────┘
-        -> fixer
-        -> verifier
-        -> full gate
-        -> human merge decision
-        -> staging/canary
-        -> production telemetry
+The lifecycle has three phases: a foundation authored before any code, the core specification loop, and a human-decided handoff. Each phase outside the core loop has its own native command per runtime (see *Pre- and post-workflow entry points*).
+
+```mermaid
+flowchart TD
+    subgraph FOUND["Foundation · pre-workflow"]
+        direction LR
+        BP["blueprint-author<br/>blueprint/"] --> DOC["docs-author<br/>docs/"] --> SPEC["spec-writer<br/>specs/active/"]
+    end
+
+    SPEC --> READY{{"human approval · SPEC_READY"}}
+
+    subgraph CORE["Core loop · runner-enforced state machine"]
+        READY --> ARCH["architect · read-only plan"]
+        ARCH --> IMPL["implementer · one worktree"]
+        IMPL --> FAST["fast gate"]
+        FAST --> CR["correctness reviewer"]
+        FAST --> SR["security reviewer"]
+        CR --> FIX["fixer · remediate findings"]
+        SR --> FIX
+        FIX --> VER["verifier"]
+        VER --> FULL["full gate"]
+        FULL --> RFH{{"READY_FOR_HUMAN · runner stops"}}
+    end
+
+    subgraph HAND["Handoff · post-workflow, human-decided"]
+        RFH --> HO["release-facilitator · /ai-handoff briefing"]
+        HO -->|GO| MERGE["human merge"] --> ARCHV["archive spec · active → completed"] --> PROD["staging / canary → production telemetry"]
+        HO -->|"NO-GO · rework"| RW["NEEDS_HUMAN_DECISION<br/>SPEC_READY · PLAN_READY · IMPLEMENTING · REMEDIATING · VERIFYING"]
+        HO -->|"NO-GO · abandon"| FAIL["FAILED · terminal"]
+    end
+
+    RW -.->|re-enter| READY
 ```
+
+The two reviewers run in independent contexts and never see the implementer's private reasoning; the fixer runs only when there are findings. The runner enforces the state machine and stops at `READY_FOR_HUMAN`; every arrow past it is a human decision.
 
 This follows the useful controls from Bun's rewrite: explicit shared guidance, small trials before scaling, one implementer, two adversarial reviewers, a fixer, isolated worktrees, deterministic validation, and process changes when repeated agent mistakes appear.
 
-Two stages precede the diagram. The exploratory draft under `blueprint/` comes first: the `blueprint-author` role scaffolds, refines, and tidies a multi-file project blueprint while open questions are still open. Once it is approved, the `docs/` foundation is a precondition, not a workflow stage — the `docs-author` role transcribes the blueprint into `docs/` before any specification is written, restructuring existing material and never inventing product decisions.
+The foundation is a precondition, not a core-loop stage. `blueprint-author` drafts the exploratory `blueprint/` while open questions are still open; `docs-author` transcribes the approved blueprint into the durable `docs/` foundation without inventing product decisions; `spec-writer` turns a buildable feature into a `specs/` contract. Agents never merge, push, or deploy; the runner stops at `READY_FOR_HUMAN`, and the `release-facilitator` only assists the human through merge, spec archival, and the NO-GO / rework routing.
 
 ### Pre- and post-workflow entry points
 
@@ -49,10 +71,12 @@ Each stage outside the core loop is invoked with its own native command for the 
 
 The pre-workflow agents edit only their own directory (`blueprint/`, `docs/`, `specs/`). The post-workflow `release-facilitator` runs at `READY_FOR_HUMAN`: it briefs the human with a go/no-go report and, only after a confirmed merge, runs the safe finalization scripts (archive the spec to `specs/completed/`, record run state, clean up the worktree). It never merges, pushes, or deploys. All are outside the single-specification loop the `orchestrator` coordinates.
 
+The core loop itself runs through `/ai-feature` (the full orchestrated flow) or the single-stage commands `/ai-plan`, `/ai-review`, `/ai-fix`, `/ai-verify`, and `/ai-triage` (OpenCode `/plan`, `/review`, `/fix`, `/verify`, `/triage`; in Codex, name the matching agent). Deterministic, non-interactive runs use `scripts/ai/run-<provider>-workflow.sh`.
+
 ## Quick start
 
 1. Copy this repository or its contents into a new Git repository.
-2. Draft the project blueprint under `blueprint/` (start from its template files, or run the blueprint command for your runtime — see *Pre-workflow entry points* above — which drives the `blueprint-author` role, edits only `blueprint/`, and keeps open questions visible). Then transcribe it into the foundation with the docs command, which drives the `docs-author` role to fill `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents; it edits only `docs/`, never invents product decisions, and hands buildable features to `spec-writer` as candidate specifications.
+2. Draft the project blueprint under `blueprint/` (start from its template files, or run the blueprint command for your runtime — see *Pre- and post-workflow entry points* above — which drives the `blueprint-author` role, edits only `blueprint/`, and keeps open questions visible). Then transcribe it into the foundation with the docs command, which drives the `docs-author` role to fill `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents; it edits only `docs/`, never invents product decisions, and hands buildable features to `spec-writer` as candidate specifications.
 3. Copy `.ai-workflow.env.example` to `.ai-workflow.env` and configure project commands.
 4. Create a feature specification from `specs/TEMPLATE.md` (or run the spec command for your runtime, which drives the `spec-writer` role). Promote it to `specs/active/` once it is approved.
 5. Run the bootstrap validator:
@@ -159,6 +183,9 @@ The approval command verifies the proposal hash, promotes the skill, updates `ai
 - Review agents cannot edit.
 - One write-capable agent owns a worktree at a time.
 - Dangerous Git commands are denied through Codex rules and OpenCode permissions.
+- Staging, committing, and merging (`git add`, `git commit`, `git merge`) prompt for a human in every provider; they are not agent actions.
+- `scope-guard.sh` runs in both gates and fails on any implementation change to `specs/` or `blueprint/` (owned by other roles) and warns on `docs/`; per-agent permissions add defense in depth.
+- The `release-facilitator` assists the human tail without performing it: it never merges, pushes, or deploys, and its only mutation is archiving the spec through `complete-spec.sh` after a confirmed merge.
 - Quality gates inspect only the current diff against `AI_BASE_REF`.
 - Risk R3 and R4 work requires human gates; R4 execution remains human-controlled.
 

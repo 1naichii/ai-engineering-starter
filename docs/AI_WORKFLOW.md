@@ -8,22 +8,49 @@
 4. Deterministic tools produce work queues: compiler errors, failing tests, stack traces, security findings, and telemetry anomalies.
 5. Repeated failure patterns update the workflow, rule, skill, test, or guardrail—not just one generated patch.
 
+## Lifecycle phases
+
+The state machine below is the core loop. Two phases bracket it:
+
+- **Foundation (before `DRAFT`).** `blueprint-author` drafts the exploratory `blueprint/`; `docs-author` transcribes the approved blueprint into the durable `docs/` foundation; `spec-writer` turns a buildable feature into a `specs/` contract. These are authored once and maintained, never invented during implementation.
+- **Handoff (after `READY_FOR_HUMAN`).** The runner stops; `release-facilitator` briefs the human go/no-go and, only on the human's decision, records the outcome and either finalizes (merge, archive, cleanup) or routes the rework. It never merges, pushes, or deploys.
+
 ## State machine
 
-```text
-DRAFT
-  -> SPEC_READY
-  -> PLAN_READY
-  -> IMPLEMENTING
-  -> FAST_GATE_PASSED
-  -> REVIEWING
-  -> REMEDIATING
-  -> VERIFYING
-  -> FULL_GATE_PASSED
-  -> READY_FOR_HUMAN
-  -> MERGED
-  -> CANARY
-  -> RELEASED
+```mermaid
+stateDiagram-v2
+    [*] --> DRAFT
+    DRAFT --> SPEC_READY
+    SPEC_READY --> PLAN_READY
+    PLAN_READY --> IMPLEMENTING
+    IMPLEMENTING --> FAST_GATE_PASSED
+    FAST_GATE_PASSED --> REVIEWING
+    REVIEWING --> REMEDIATING: findings
+    REVIEWING --> VERIFYING: no findings
+    REMEDIATING --> VERIFYING
+    VERIFYING --> FULL_GATE_PASSED
+    FULL_GATE_PASSED --> READY_FOR_HUMAN
+    READY_FOR_HUMAN --> MERGED: GO
+    MERGED --> CANARY
+    MERGED --> RELEASED: skip canary
+    CANARY --> RELEASED
+    RELEASED --> [*]
+
+    READY_FOR_HUMAN --> NEEDS_HUMAN_DECISION: NO-GO rework
+    READY_FOR_HUMAN --> FAILED: abandon
+    NEEDS_HUMAN_DECISION --> SPEC_READY
+    NEEDS_HUMAN_DECISION --> PLAN_READY
+    NEEDS_HUMAN_DECISION --> IMPLEMENTING
+    NEEDS_HUMAN_DECISION --> REMEDIATING
+    NEEDS_HUMAN_DECISION --> VERIFYING
+    NEEDS_HUMAN_DECISION --> FAILED
+    FAILED --> [*]
+
+    note right of NEEDS_HUMAN_DECISION
+        Any state can also fail closed to FAILED or
+        NEEDS_HUMAN_DECISION. NEEDS_HUMAN_DECISION returns
+        to the earliest state whose artifact must change.
+    end note
 ```
 
 Any failed gate returns the task to the earliest state whose artifact must change. `MERGED` is not `RELEASED`.
@@ -63,14 +90,20 @@ A NO-GO at `READY_FOR_HUMAN` is not a dead end. `READY_FOR_HUMAN` transitions to
 
 ## Required context by role
 
+The table spans the whole lifecycle: the foundation authored before the core loop, the core loop itself, and the human handoff after it. Each role edits only its own scope.
+
 | Role | Receives | Must not receive |
 |---|---|---|
+| Blueprint author | Operator idea or an existing blueprint to refine | Write access to `docs/`, `specs/`, or code |
+| Docs author | Approved blueprint or durable source, `docs/` targets | A license to invent product decisions |
+| Spec writer | Product request, `docs/` foundation, `specs/TEMPLATE.md` | Permission to change the foundation or code |
 | Architect | Spec, relevant architecture/invariants/source/tests | Unrelated product history |
-| Implementer | Approved spec and plan, relevant source/tests | Permission to redefine spec |
+| Implementer | Approved spec and plan, relevant source/tests | Permission to redefine spec, or edit `specs/`/`blueprint/`/`docs/` |
 | Correctness reviewer | Spec, invariants, complete diff, test evidence | Implementer private reasoning |
 | Security reviewer | Spec, security rules, complete diff, evidence | Implementer private reasoning |
-| Fixer | Spec, original findings, diff, test evidence | Permission to suppress findings silently |
+| Fixer | Spec, original findings, diff, test evidence | Permission to suppress findings silently, or edit `specs/`/`blueprint/`/`docs/` |
 | Verifier | Spec, complete diff, findings, remediation, gate evidence | Reliance on summaries alone |
+| Release facilitator | Run ledger, verification, findings, diff, Definition of done | Authority to merge, push, deploy, or edit code/spec content |
 
 ## Finding lifecycle
 

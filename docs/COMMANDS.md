@@ -11,10 +11,14 @@ Agent-facing command names remain stable while project-specific commands live in
 | `./scripts/ai/create-run.sh <spec> <risk> <mode>` | Create an auditable run ledger |
 | `./scripts/ai/create-plan-approval.sh <run-dir> <approver> [notes]` | Bind explicit human approval to the exact R3/R4 plan hash |
 | `./scripts/ai/create-worktree.sh <task-id> [base-ref]` | Create an isolated feature worktree |
-| `./scripts/ai/fast-gate.sh` | Run fast required checks and diff policy |
-| `./scripts/ai/full-gate.sh` | Run full checks, test integrity, and artifact validation |
+| `./scripts/ai/cleanup-worktree.sh <path>` | Remove a clean worktree after the human merge |
+| `./scripts/ai/fast-gate.sh` | Run fast required checks, scope guard, and diff policy |
+| `./scripts/ai/full-gate.sh` | Run full checks, scope guard, test integrity, and artifact validation |
+| `./scripts/ai/scope-guard.sh` | Fail on implementation changes to `specs/` or `blueprint/`, warn on `docs/` |
 | `./scripts/ai/collect-diff.sh [output]` | Save the review diff |
 | `./scripts/ai/validate-run-artifacts.sh [run-dir]` | Validate JSON artifacts against schemas |
+| `./scripts/ai/update-run-state.sh <manifest> <state> [actor]` | Record a manifest state transition (e.g. `MERGED`, `NEEDS_HUMAN_DECISION`, `FAILED`) |
+| `./scripts/ai/complete-spec.sh <spec> [manifest]` | Archive a merged spec from `specs/active/` to `specs/completed/` |
 | `./scripts/ai/run-codex-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage Codex workflow |
 | `./scripts/ai/run-opencode-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage OpenCode workflow |
 | `./scripts/ai/run-claude-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage Claude Code workflow |

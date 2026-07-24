@@ -2,7 +2,7 @@
 
 ## Phase 0 — Customize the oracle
 
-Complete product, architecture, engineering, invariant, security, ownership, testing, command, and observability documents. Configure real project commands. Do not start multi-agent coding while material product rules remain placeholders.
+Draft the project `blueprint/` first (blueprint command or the `blueprint-author` role), then transcribe it into the foundation with the docs command or `docs-author`: complete the product, architecture, engineering, invariant, security, ownership, testing, command, and observability documents. Configure real project commands. Do not start multi-agent coding while material product rules remain placeholders.
 
 ## Phase 1 — Static validation
 
@@ -12,7 +12,7 @@ Run:
 ./scripts/ai/bootstrap-check.sh
 ```
 
-Confirm Codex trusts the repository so project config/rules load. Confirm OpenCode shows the primary orchestrator, subagents, commands, and shared skills. For Claude Code, start one interactive session in the repository and accept the workspace trust dialog, then confirm `/ai-feature` appears and that the agents in `.claude/agents/` are listed.
+Confirm Codex trusts the repository so project config/rules load. Confirm OpenCode shows the primary orchestrator, subagents, commands, and shared skills. For Claude Code, start one interactive session in the repository and accept the workspace trust dialog, then confirm the workflow commands appear — `/ai-feature` plus the pre- and post-workflow entry points `/ai-blueprint`, `/ai-docs`, `/ai-spec`, and `/ai-handoff` — and that the agents in `.claude/agents/` are listed.
 
 ## Phase 2 — Three-task trial
 

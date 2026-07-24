@@ -18,6 +18,26 @@ For authentication, authorization, sensitive data, public APIs, infrastructure, 
 
 Do not invent missing product decisions. Record material ambiguity and stop before implementation.
 
+## Blueprint drafting
+
+The earliest stage is the exploratory draft under `blueprint/`. It captures product intent, technical direction, scope, and open questions before anything is authoritative. The `blueprint-author` role scaffolds, refines, and tidies this multi-file draft.
+
+- `blueprint-author` edits only `blueprint/`. It does not read or write `docs/`, `specs/`, code, or configuration.
+- The draft is allowed to be tentative and to propose options, but every unresolved decision stays visible as an open question; a tentative choice is labelled tentative and never presented as settled.
+- Version history under `blueprint/` is accumulative: append a new version, never rewrite past decisions.
+- Nothing in `blueprint/` is implemented directly. It is promoted downstream: `docs-author` transcribes it into `docs/`, and `spec-writer` turns its features into `specs/`.
+- Entry point: the blueprint command for your runtime (Claude Code `/ai-blueprint`, OpenCode `/blueprint`, or the Codex `blueprint_author` agent). Each drives only agents inside that runtime; there is no cross-provider invocation.
+
+## Foundation authoring
+
+The `docs/` foundation must exist before the specification workflow runs; the workflow reads it but does not create it. When a durable source already exists (an approved `blueprint/`, design note set, or prior document), the `docs-author` role transcribes and restructures it into the correct `docs/` files.
+
+- `docs-author` edits only `docs/`. It does not touch `specs/`, application code, tests, configuration, or scripts.
+- It restructures existing source material and never invents product decisions, requirements, or invariants. It preserves exact numbers, version pins, thresholds, and binding contracts verbatim.
+- Material that describes a feature to build is not foundation; `docs-author` records it as a candidate specification and hands it to `spec-writer`.
+- Runs before the spec workflow and is not delegated by the `orchestrator`, which coordinates a single active specification.
+- Entry point: the docs command for your runtime (Claude Code `/ai-docs`, OpenCode `/docs`, or the Codex `docs_author` agent). Specifications are then authored with the spec command (`/ai-spec`, `/spec`, or the Codex `spec_writer` agent).
+
 ## Required workflow
 
 For non-trivial code changes:

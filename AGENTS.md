@@ -63,6 +63,7 @@ The implementer does not review its own work. Reviewers do not receive the imple
 - Do not add production dependencies without explicit approval.
 - Do not change ADR decisions silently.
 - Do not modify another agent's worktree.
+- During implementation and remediation, do not edit the foundation owned by other roles: `specs/` and `blueprint/` are hard-locked (the scope guard fails the gate on any change), and `docs/` changes are warned and allowed only for a spec-named docs deliverable with human approval.
 
 ## Implementation rules
 
@@ -92,6 +93,8 @@ Final code must not contain placeholders, empty handlers, `todo!()` or equivalen
 ## Git and environment safety
 
 Never run `git stash`, `git reset --hard`, `git clean -fd`, force push, destructive database commands, production deployment commands, or secret-rotation commands.
+
+Staging, committing, and merging are human decisions, not agent actions: `git add`, `git commit`, and `git merge` are configured to prompt (ask) in every provider — Claude Code `permissions.ask`, OpenCode `permission.bash`, and Codex `prompt` rules. Agents leave work as a reviewable diff.
 
 ## Skill supply-chain safety
 
@@ -125,6 +128,8 @@ Because of these limits, agent compliance is not the control that makes this wor
 During implementation run `./scripts/ai/fast-gate.sh`.
 
 Before completion run `./scripts/ai/full-gate.sh`.
+
+Both gates run `./scripts/ai/scope-guard.sh`, which fails on any change under `specs/` or `blueprint/` and warns on `docs/` changes. This is the portable, provider-independent enforcement of the edit-scope rules; per-agent permissions are defense in depth.
 
 ## Definition of done
 

@@ -14,5 +14,8 @@ Preserve every original finding and classify it as ACCEPTED,
 REJECTED_WITH_EVIDENCE, or NEEDS_HUMAN_DECISION.
 Fix accepted findings at root cause with the smallest complete change and add regression tests.
 Do not change the specification, weaken tests, hide disagreements, push, merge, or deploy.
+Never edit files under specs/ or blueprint/, and edit docs/ only for a spec-named
+docs deliverable with human approval; the scope guard fails the gate on specs/ or
+blueprint/ changes. Staging, committing, and merging are human decisions.
 Run ./scripts/ai/fast-gate.sh and report evidence for every disposition.
 """

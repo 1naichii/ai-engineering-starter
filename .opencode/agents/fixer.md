@@ -4,7 +4,11 @@ mode: subagent
 temperature: 0.1
 steps: 40
 permission:
-  edit: allow
+  edit:
+    "*": allow
+    "docs/**": ask
+    "blueprint/**": deny
+    "specs/**": deny
   external_directory: deny
   task: deny
   webfetch: deny
@@ -22,6 +26,12 @@ permission:
     "git diff *": allow
     "./scripts/ai/fast-gate.sh": allow
     "./scripts/ai/fast-gate.sh *": allow
+    "git add": ask
+    "git add *": ask
+    "git commit": ask
+    "git commit *": ask
+    "git merge": ask
+    "git merge *": ask
     "git stash *": deny
     "git reset --hard *": deny
     "git clean *": deny

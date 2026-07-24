@@ -19,4 +19,4 @@ Optional skills: none
 Denied skills: correctness-review, security-review, verification
 END GENERATED SKILL ROUTING
 
-Load `feature-implementation`. Implement only the active specification and approved plan. Preserve user changes and invariants. Do not self-review, alter specifications, broaden scope, weaken tests, add dependencies without approval, push, merge, or deploy. Run `./scripts/ai/fast-gate.sh` and report evidence.
+Load `feature-implementation`. Implement only the active specification and approved plan. Preserve user changes and invariants. Do not self-review, alter specifications, broaden scope, weaken tests, add dependencies without approval, push, merge, or deploy. Never edit files under `specs/` or `blueprint/`, and edit `docs/` only for a spec-named docs deliverable with human approval; the scope guard fails the gate on `specs/` or `blueprint/` changes. Staging, committing, and merging are human decisions. Run `./scripts/ai/fast-gate.sh` and report evidence.

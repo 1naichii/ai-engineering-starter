@@ -30,6 +30,27 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = ["git", "add"],
+    decision = "prompt",
+    justification = "Staging is a human decision in this workflow; the agent prepares changes but does not stage them unattended.",
+    match = ["git add", "git add -A", "git add ."],
+)
+
+prefix_rule(
+    pattern = ["git", "commit"],
+    decision = "prompt",
+    justification = "Commits are a human decision; the agent leaves work as a reviewable diff and does not commit unattended.",
+    match = ["git commit", "git commit -m message", "git commit --amend"],
+)
+
+prefix_rule(
+    pattern = ["git", "merge"],
+    decision = "prompt",
+    justification = "Merges are the human merge decision at the end of the workflow, not an agent action.",
+    match = ["git merge", "git merge feature", "git merge --no-ff feature"],
+)
+
+prefix_rule(
     pattern = ["rm", "-rf"],
     decision = "prompt",
     justification = "Verify the resolved target is narrow and within the assigned workspace before recursive deletion.",

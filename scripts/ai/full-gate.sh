@@ -13,6 +13,7 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 "$script_dir/../ci/security-scan.sh"
 "$script_dir/../ci/build.sh"
 "$script_dir/validate-skill-routing.sh"
+"$script_dir/scope-guard.sh"
 "$script_dir/diff-policy-check.sh"
 "$script_dir/verify-test-integrity.sh"
 

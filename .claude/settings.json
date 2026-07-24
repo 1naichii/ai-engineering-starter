@@ -43,6 +43,14 @@
       "Read(./.env.*)",
       "Read(./.ai-workflow.env)"
     ],
+    "ask": [
+      "Bash(git add)",
+      "Bash(git add *)",
+      "Bash(git commit)",
+      "Bash(git commit *)",
+      "Bash(git merge)",
+      "Bash(git merge *)"
+    ],
     "additionalDirectories": []
   }
 }

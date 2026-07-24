@@ -38,7 +38,7 @@
       "path": ".agents/skills/feature-implementation",
       "source": "repository",
       "source_ref": null,
-      "sha256": "025dba938cc31766911f8538892184664d2b8cc9c446e70ede2fcc0975eb1a69",
+      "sha256": "29c55925cc443786d229e557daa76c092490cf3807d1aee6ea4eaa649cea0077",
       "trust": "repository"
     },
     {
@@ -50,11 +50,19 @@
       "trust": "repository"
     },
     {
+      "name": "release-handoff",
+      "path": ".agents/skills/release-handoff",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "3f520738aa47c0604308dc9d28386d3e5c669ed9bdeea2c09b8c32dbff928f37",
+      "trust": "repository"
+    },
+    {
       "name": "review-remediation",
       "path": ".agents/skills/review-remediation",
       "source": "repository",
       "source_ref": null,
-      "sha256": "5661fcc6701c3edd821cd607599412e2281b2c770d93cb5f0de74feac5085062",
+      "sha256": "057856ed0341b7426aae9184dbbbaf56f87c53342b539377899a2bde9557a566",
       "trust": "repository"
     },
     {

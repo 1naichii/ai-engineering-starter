@@ -54,6 +54,17 @@ For non-trivial code changes:
 
 The implementer does not review its own work. Reviewers do not receive the implementer's private reasoning.
 
+## Release handoff
+
+The runner stops at `READY_FOR_HUMAN`; merge, canary, and release are human decisions. The `release-facilitator` role assists that tail without performing it.
+
+- It briefs the human with a read-only go/no-go report from the run ledger (`ai/runs/<run_id>/`) and the Definition of done, then waits for the human to confirm the merge.
+- It never merges, pushes, deploys, runs canary, or operates production.
+- After a confirmed merge, it runs only the audited finalization scripts: `update-run-state.sh` (record `MERGED`/`CANARY`/`RELEASED`), `complete-spec.sh` (archive the spec `specs/active/` to `specs/completed/`, refusing unless the run is `MERGED` or later), and `cleanup-worktree.sh`.
+- Its only mutation is moving the spec file; it edits no code, tests, `docs/`, `blueprint/`, or specification content.
+- On a NO-GO it finalizes nothing. On the human's decision it records `FAILED` (abandon) or `NEEDS_HUMAN_DECISION` (rework) and hands back the earliest return stage and its re-entry command; see the rejection-and-rework mapping in `docs/AI_WORKFLOW.md`.
+- Entry point: `/ai-handoff` (Claude Code), `/handoff` (OpenCode), or the Codex `release_facilitator` agent.
+
 ## Scope control
 
 - Work only on the active specification or assigned issue.
@@ -63,6 +74,7 @@ The implementer does not review its own work. Reviewers do not receive the imple
 - Do not add production dependencies without explicit approval.
 - Do not change ADR decisions silently.
 - Do not modify another agent's worktree.
+- During implementation and remediation, do not edit the foundation owned by other roles: `specs/` and `blueprint/` are hard-locked (the scope guard fails the gate on any change), and `docs/` changes are warned and allowed only for a spec-named docs deliverable with human approval.
 
 ## Implementation rules
 
@@ -92,6 +104,8 @@ Final code must not contain placeholders, empty handlers, `todo!()` or equivalen
 ## Git and environment safety
 
 Never run `git stash`, `git reset --hard`, `git clean -fd`, force push, destructive database commands, production deployment commands, or secret-rotation commands.
+
+Staging, committing, and merging are human decisions, not agent actions: `git add`, `git commit`, and `git merge` are configured to prompt (ask) in every provider — Claude Code `permissions.ask`, OpenCode `permission.bash`, and Codex `prompt` rules. Agents leave work as a reviewable diff.
 
 ## Skill supply-chain safety
 
@@ -125,6 +139,8 @@ Because of these limits, agent compliance is not the control that makes this wor
 During implementation run `./scripts/ai/fast-gate.sh`.
 
 Before completion run `./scripts/ai/full-gate.sh`.
+
+Both gates run `./scripts/ai/scope-guard.sh`, which fails on any change under `specs/` or `blueprint/` and warns on `docs/` changes. This is the portable, provider-independent enforcement of the edit-scope rules; per-agent permissions are defense in depth.
 
 ## Definition of done
 

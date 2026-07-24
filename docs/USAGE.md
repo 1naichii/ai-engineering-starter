@@ -147,10 +147,40 @@ Required project commands fail with exit 78 when not configured. Fix `.ai-workfl
 
 ## 11. Complete and clean up
 
-After human merge, remove a worktree only with an explicit path:
+The runner stops at `READY_FOR_HUMAN`. Use the release handoff command for your runtime (`/ai-handoff`, `/handoff`, or the Codex `release_facilitator` agent) to get a go/no-go readiness briefing from the run ledger, then make the merge decision yourself.
+
+After you merge, record the state, archive the spec, and clean up. The handoff agent runs these for you (each prompts), or run them directly:
 
 ```bash
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json MERGED you
+./scripts/ai/complete-spec.sh specs/active/SPEC-001-feature-name.md ai/runs/<run-id>/manifest.json
 ./scripts/ai/cleanup-worktree.sh .worktrees/spec-001
 ```
 
-The cleanup script refuses paths outside `AI_WORKTREE_ROOT` and refuses dirty worktrees.
+`complete-spec.sh` moves the spec from `specs/active/` to `specs/completed/` with `git mv`, and refuses unless the run manifest is `MERGED` or later. `cleanup-worktree.sh` refuses paths outside `AI_WORKTREE_ROOT` and refuses dirty worktrees. Merge, push, canary, and release remain human actions; no agent performs them.
+
+## 12. If you do not approve (NO-GO)
+
+A NO-GO at `READY_FOR_HUMAN` does not merge or archive anything. Decide abandon versus rework, record the state, and re-enter at the earliest stage whose artifact must change. The handoff agent recommends the return stage; you decide.
+
+Abandon the change (terminal):
+
+```bash
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json FAILED you
+```
+
+Rework — record the decision, then re-enter with the matching command:
+
+```bash
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json NEEDS_HUMAN_DECISION you
+```
+
+| Reason for NO-GO | Return stage | Re-entry command |
+|---|---|---|
+| Product or specification decision is wrong | `SPEC_READY` | `/ai-spec` |
+| Plan or architecture is wrong | `PLAN_READY` | `/ai-plan` |
+| Implementation defect | `IMPLEMENTING` | `/ai-feature` |
+| Findings unresolved or wrongly dispositioned | `REMEDIATING` | `/ai-fix` |
+| Verification concern | `VERIFYING` | `/ai-verify` |
+
+Do not archive the spec or remove the worktree on a rework; the same worktree is reused. Only abandon (`FAILED`) is terminal.

@@ -30,6 +30,19 @@ Any failed gate returns the task to the earliest state whose artifact must chang
 
 The runner enforces an explicit transition table. It rejects unknown states and skipped transitions. Agent text cannot advance state; only the deterministic runner may update the manifest after validating the required artifact.
 
+### Rejection and rework
+
+A NO-GO at `READY_FOR_HUMAN` is not a dead end. `READY_FOR_HUMAN` transitions to `MERGED` (approved), `FAILED` (abandoned, terminal), or `NEEDS_HUMAN_DECISION`. `NEEDS_HUMAN_DECISION` is the rework hub: it returns to the earliest state whose artifact must change. The `release-facilitator` records the human's decision and hands back the re-entry command; it never merges or discards work.
+
+| Reason work is rejected | Return state | Re-entry command |
+|---|---|---|
+| Product or specification decision is wrong | `SPEC_READY` | `/ai-spec` |
+| Plan or architecture is wrong | `PLAN_READY` | `/ai-plan` |
+| Implementation defect | `IMPLEMENTING` | `/ai-feature` |
+| Findings unresolved or wrongly dispositioned | `REMEDIATING` | `/ai-fix` |
+| Verification concern | `VERIFYING` | `/ai-verify` |
+| Abandon the change | `FAILED` | none (terminal) |
+
 ## State requirements
 
 | State | Required evidence | Actor/gate |

@@ -28,6 +28,8 @@ metadata:
 
 Do not modify the specification, perform unrelated refactors, add dependencies without approval, weaken tests, leave placeholders, review your own work, commit to the protected branch, push, merge, or deploy.
 
+Do not edit the foundation owned by other roles: never change files under `specs/` (spec-writer) or `blueprint/` (blueprint-author), and change `docs/` (docs-author) only when the specification names a docs deliverable and a human approves. The scope guard fails the gate on `specs/` or `blueprint/` changes and warns on `docs/` changes. Staging, committing, and merging are human decisions; leave work as a reviewable diff.
+
 ## Stop conditions
 
 Stop for unresolved product behavior, plan/architecture conflict, unsafe migration, required new authority, or pre-existing changes that overlap the task.

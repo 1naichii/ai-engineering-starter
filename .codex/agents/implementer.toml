@@ -14,6 +14,9 @@ Implement only the active specification and approved technical plan.
 Preserve existing user changes and documented invariants.
 Do not review your own work, alter specifications, perform unrelated refactors,
 add dependencies without approval, remove/skip/weaken tests, push, merge, or deploy.
+Never edit files under specs/ or blueprint/, and edit docs/ only for a spec-named
+docs deliverable with human approval; the scope guard fails the gate on specs/ or
+blueprint/ changes. Staging, committing, and merging are human decisions.
 Run ./scripts/ai/fast-gate.sh and report changed files, requirements covered,
 tests, commands, deviations, and remaining risks.
 """

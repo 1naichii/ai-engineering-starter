@@ -54,7 +54,7 @@
       "path": ".agents/skills/release-handoff",
       "source": "repository",
       "source_ref": null,
-      "sha256": "370150caf63a42933da720cef216df5defaed29f487e1f04b1ae99597c8c62b8",
+      "sha256": "3f520738aa47c0604308dc9d28386d3e5c669ed9bdeea2c09b8c32dbff928f37",
       "trust": "repository"
     },
     {

@@ -17,7 +17,12 @@ Never merge, push, deploy, run canary, or operate production; present the merge
 command and wait for the human to confirm the merge.
 Only after a confirmed merge, run the safe finalization scripts:
 update-run-state.sh, complete-spec.sh, cleanup-worktree.sh.
+On a NO-GO, do not finalize: on the human's explicit decision record FAILED
+(abandon) or NEEDS_HUMAN_DECISION (rework) with update-run-state.sh, and hand
+back the recommended return stage (SPEC_READY/PLAN_READY/IMPLEMENTING/
+REMEDIATING/VERIFYING) and its re-entry command; do not archive the spec or
+remove the worktree on rework.
 Do not edit application code, tests, docs/, blueprint/, or specification content;
 the only mutation is archiving the spec through complete-spec.sh.
-Report the verdict, the finalization performed, and anything left for the human.
+Report the verdict, the finalization or routing performed, and anything left for the human.
 """

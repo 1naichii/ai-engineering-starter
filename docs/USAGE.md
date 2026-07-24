@@ -158,3 +158,29 @@ After you merge, record the state, archive the spec, and clean up. The handoff a
 ```
 
 `complete-spec.sh` moves the spec from `specs/active/` to `specs/completed/` with `git mv`, and refuses unless the run manifest is `MERGED` or later. `cleanup-worktree.sh` refuses paths outside `AI_WORKTREE_ROOT` and refuses dirty worktrees. Merge, push, canary, and release remain human actions; no agent performs them.
+
+## 12. If you do not approve (NO-GO)
+
+A NO-GO at `READY_FOR_HUMAN` does not merge or archive anything. Decide abandon versus rework, record the state, and re-enter at the earliest stage whose artifact must change. The handoff agent recommends the return stage; you decide.
+
+Abandon the change (terminal):
+
+```bash
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json FAILED you
+```
+
+Rework — record the decision, then re-enter with the matching command:
+
+```bash
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json NEEDS_HUMAN_DECISION you
+```
+
+| Reason for NO-GO | Return stage | Re-entry command |
+|---|---|---|
+| Product or specification decision is wrong | `SPEC_READY` | `/ai-spec` |
+| Plan or architecture is wrong | `PLAN_READY` | `/ai-plan` |
+| Implementation defect | `IMPLEMENTING` | `/ai-feature` |
+| Findings unresolved or wrongly dispositioned | `REMEDIATING` | `/ai-fix` |
+| Verification concern | `VERIFYING` | `/ai-verify` |
+
+Do not archive the spec or remove the worktree on a rework; the same worktree is reused. Only abandon (`FAILED`) is terminal.

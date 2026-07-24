@@ -62,6 +62,7 @@ The runner stops at `READY_FOR_HUMAN`; merge, canary, and release are human deci
 - It never merges, pushes, deploys, runs canary, or operates production.
 - After a confirmed merge, it runs only the audited finalization scripts: `update-run-state.sh` (record `MERGED`/`CANARY`/`RELEASED`), `complete-spec.sh` (archive the spec `specs/active/` to `specs/completed/`, refusing unless the run is `MERGED` or later), and `cleanup-worktree.sh`.
 - Its only mutation is moving the spec file; it edits no code, tests, `docs/`, `blueprint/`, or specification content.
+- On a NO-GO it finalizes nothing. On the human's decision it records `FAILED` (abandon) or `NEEDS_HUMAN_DECISION` (rework) and hands back the earliest return stage and its re-entry command; see the rejection-and-rework mapping in `docs/AI_WORKFLOW.md`.
 - Entry point: `/ai-handoff` (Claude Code), `/handoff` (OpenCode), or the Codex `release_facilitator` agent.
 
 ## Scope control

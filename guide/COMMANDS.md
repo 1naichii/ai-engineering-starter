@@ -8,16 +8,16 @@ Agent-facing command names remain stable while project-specific commands live in
 |---|---|
 | `./scripts/ai/bootstrap-check.sh` | Validate starter structure and configuration syntax |
 | `python3 scripts/ai/run-unit-tests.py` | Run fail-closed workflow-tool tests |
-| `./scripts/ai/create-run.sh <spec> <risk> <mode>` | Create an auditable run ledger |
+| `./scripts/ai/create-run.sh <spec> <risk> <mode> [version]` | Create an auditable run ledger bound to a target version (defaults to the lowest open version in the roadmap) |
 | `./scripts/ai/create-plan-approval.sh <run-dir> <approver> [notes]` | Bind explicit human approval to the exact R3/R4 plan hash |
 | `./scripts/ai/create-worktree.sh <task-id> [base-ref]` | Create an isolated feature worktree |
 | `./scripts/ai/cleanup-worktree.sh <path>` | Remove a clean worktree after the human merge |
 | `./scripts/ai/fast-gate.sh` | Run fast required checks, scope guard, and diff policy |
 | `./scripts/ai/full-gate.sh` | Run full checks, scope guard, test integrity, and artifact validation |
-| `./scripts/ai/scope-guard.sh` | Fail on implementation changes to `specs/` or `blueprint/`, warn on `docs/` |
+| `./scripts/ai/scope-guard.sh` | Fail on implementation changes to `specs/`, `blueprint/`, or `tickets/`; warn on `docs/` and `guide/` |
 | `./scripts/ai/collect-diff.sh [output]` | Save the review diff |
 | `./scripts/ai/validate-run-artifacts.sh [run-dir]` | Validate JSON artifacts against schemas |
-| `./scripts/ai/update-run-state.sh <manifest> <state> [actor]` | Record a manifest state transition (e.g. `MERGED`, `NEEDS_HUMAN_DECISION`, `FAILED`) |
+| `./scripts/ai/update-run-state.sh <manifest> <state> [actor]` | Record a manifest state transition (e.g. `MERGED`, `NEEDS_HUMAN_DECISION`, `FAILED`); `CANARY` and `RELEASED` are gated on the run's target version |
 | `./scripts/ai/complete-spec.sh <spec> [manifest]` | Archive a merged spec from `specs/active/` to `specs/completed/` |
 | `./scripts/ai/run-codex-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage Codex workflow |
 | `./scripts/ai/run-opencode-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage OpenCode workflow |
@@ -27,6 +27,24 @@ Agent-facing command names remain stable while project-specific commands live in
 | `./scripts/ai/approve-skill-routing.sh <id> <approver> [notes]` | Approve, promote, and regenerate routing |
 | `./scripts/ai/validate-skill-routing.sh` | Detect skill lock, assignment, and adapter drift |
 | `./scripts/ai/package-starter.sh [zip-path]` | Build a ZIP while preserving executable metadata |
+
+## Version and ticket commands
+
+| Command | Purpose |
+|---|---|
+| `./scripts/ai/validate-roadmap.sh` | Validate `ai/releases/roadmap.json` and the generated `docs/ROADMAP.md` |
+| `python3 scripts/ai/version_tools.py current .` | Print the lowest version still open — the default target for a new run |
+| `python3 scripts/ai/version_tools.py add-version . <1.x.y> <theme> <entry-gate>` | Add a planned version |
+| `python3 scripts/ai/version_tools.py set-status . <1.x.y> <status> <actor>` | Move a version along `planned → in_progress → canary → released` |
+| `python3 scripts/ai/version_tools.py link . <1.x.y> <specs/… or tickets/…>` | Attach a specification or ticket to a version |
+| `python3 scripts/ai/version_tools.py render .` | Regenerate `docs/ROADMAP.md` from the registry |
+| `./scripts/ai/create-ticket.sh <severity> <title> [type] [found_in] [source] [artifact] [owner]` | Open a defect ticket with the next free id |
+| `./scripts/ai/validate-tickets.sh` | Validate every ticket header, status/folder agreement, and `fix_version` |
+| `./scripts/ai/promote-ticket.sh <ticket> <spec>` | Bind a triaged ticket to the specification written from it |
+
+`docs/ROADMAP.md` is generated. Edit the registry through the commands above and
+re-run `render`; a hand edit fails `validate-roadmap.sh`. The writers validate
+before they persist, so a refused change leaves the registry loadable.
 
 ## Environment
 

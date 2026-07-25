@@ -2,7 +2,7 @@
 
 ## Static validation
 
-`./scripts/ai/bootstrap-check.sh` verifies required paths, parses every JSON and TOML file, deeply parses the mapping subset used by OpenCode YAML frontmatter, validates every example artifact, checks skill lock/assignment drift, and checks every Bash script with `bash -n`.
+`./scripts/ai/bootstrap-check.sh` verifies required paths, parses every JSON and TOML file, deeply parses the mapping subset used by OpenCode YAML frontmatter, validates every example artifact, checks skill lock/assignment drift, validates the release roadmap and every ticket header, and checks every Bash script with `bash -n`.
 
 When `jsonschema` is unavailable, the starter uses its built-in strict validator for the schema keywords used by this repository rather than degrading to top-level required keys. Install `jsonschema` for full Draft 2020-12 validation.
 
@@ -17,9 +17,10 @@ Static syntax does not prove an agent runtime loaded project configuration. In a
 3. Confirm OpenCode selects `orchestrator` and displays the configured subagents/skills.
 4. Confirm the implementer can edit source and reviewers cannot.
 5. Confirm both runtimes refuse push and destructive commands, and that `git add`, `git commit`, and `git merge` prompt rather than run unattended.
-6. Confirm `./scripts/ai/scope-guard.sh` fails on a staged change under `specs/` or `blueprint/` (it runs inside the fast and full gates).
-7. Confirm the pre- and post-workflow commands resolve: the blueprint, docs, spec, and handoff entry points drive `blueprint-author`, `docs-author`, `spec-writer`, and `release-facilitator` respectively.
-8. Run the seeded-defect trial from `docs/ADOPTION_GUIDE.md`.
+6. Confirm `./scripts/ai/scope-guard.sh` fails on a staged change under `specs/`, `blueprint/`, or `tickets/` (it runs inside the fast and full gates).
+7. Confirm the pre- and post-workflow commands resolve: the blueprint, docs, spec, roadmap, ticket, and handoff entry points drive `blueprint-author`, `docs-author`, `spec-writer`, `release-planner`, `ticket-writer`, and `release-facilitator` respectively.
+8. Confirm the version gate holds: with a target version that is `planned` rather than `in_progress`, `./scripts/ai/update-run-state.sh <manifest> CANARY you` must refuse.
+9. Run the seeded-defect trial from `guide/ADOPTION_GUIDE.md`.
 
 ## Schema validation
 
@@ -31,6 +32,16 @@ python3 -m pip install jsonschema
 ```
 
 Pin it in your normal development environment rather than installing it automatically from an agent workflow.
+
+## Version and ticket validation
+
+`./scripts/ai/validate-roadmap.sh` checks the release registry and its generated
+view: semver ordering, one canary at a time, no release ahead of an open
+predecessor, a release with either a canary or an explained skip, and no dangling
+specification or ticket reference. `./scripts/ai/validate-tickets.sh` checks
+every ticket header against `ai/schemas/ticket.schema.json`, unique ids,
+status/directory agreement, and a `fix_version` that exists in the roadmap. Both
+run in the full gate and in `bootstrap-check.sh`.
 
 ## Skill routing validation
 

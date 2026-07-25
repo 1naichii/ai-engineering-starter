@@ -8,7 +8,8 @@ automatically correct.
 Before changing code, read the active specification, `docs/ENGINEERING.md`, and
 the relevant parts of `docs/ARCHITECTURE.md` and `docs/INVARIANTS.md`. For
 authentication, authorization, sensitive data, public APIs, infrastructure, or
-migrations, also read `docs/SECURITY.md` and `docs/AI_RISK_POLICY.md`.
+migrations, also read `docs/SECURITY.md` and `guide/AI_RISK_POLICY.md`. For
+user-visible changes, also read `docs/DESIGN.md`.
 
 ## Autonomy
 
@@ -41,8 +42,8 @@ ambiguity and stop.
 ### What actually enforces the rules
 
 - `scope-guard.sh` is the control that holds: it fails both gates on any change
-  under `specs/` or `blueprint/` and warns on `docs/`. Per-agent permissions are
-  defense in depth, and agent compliance is neither.
+  under `specs/`, `blueprint/`, or `tickets/`, and warns on `docs/` and `guide/`.
+  Per-agent permissions are defense in depth, and agent compliance is neither.
 - `AI_PROVIDER` locks a run to one vendor and fails closed before argument
   validation; a mixed-vendor run needs `AI_ALLOW_CROSS_PROVIDER=1`.
 - Automatic cross-session memory stays off for anything the runner executes —
@@ -64,9 +65,16 @@ ambiguity and stop.
 | `blueprint/` | `blueprint-author` | `/ai-blueprint`, `/blueprint`, `blueprint_author` |
 | `docs/` | `docs-author` | `/ai-docs`, `/docs`, `docs_author` |
 | `specs/` | `spec-writer` | `/ai-spec`, `/spec`, `spec_writer` |
+| `tickets/` | `ticket-writer` | `/ai-ticket`, `/ticket`, `ticket_writer` |
+| `ai/releases/` | `release-planner` | `/ai-roadmap`, `/roadmap`, `release_planner` |
+| `guide/` | human only | none — the workflow manual is not agent-authored |
 
 `blueprint/` version history is accumulative — append a version, never rewrite a
 past decision. `specs/active/` holds one active specification per run.
+
+`ai/releases/roadmap.json` is written only by `scripts/ai/version_tools.py`, and
+`docs/ROADMAP.md` is generated from it. Every run is bound to a `target_version`;
+`CANARY` and `RELEASED` are refused unless that version is eligible.
 
 ## Test integrity
 
@@ -86,7 +94,7 @@ production permissions without a separate human-reviewed change.
 ## Pointers
 
 - Definition of done → `.agents/skills/verification/rubric-definition-of-done.md`
-- Workflow states, rework routing, role context boundaries → `docs/AI_WORKFLOW.md`
+- Workflow states, rework routing, role context boundaries → `guide/AI_WORKFLOW.md`
 - Measuring a change to this layer → `evals/README.md`
 - Everything else loads per role from `.agents/skills/`.
 

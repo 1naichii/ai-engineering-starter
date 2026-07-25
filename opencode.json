@@ -4,7 +4,7 @@
   "subagent_depth": 1,
   "share": "disabled",
   "instructions": [
-    "docs/COMMANDS.md"
+    "guide/COMMANDS.md"
   ],
   "permission": {
     "*": "ask",

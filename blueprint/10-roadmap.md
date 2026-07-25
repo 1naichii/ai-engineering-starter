@@ -5,6 +5,12 @@
 Version milestones and the gates between them. The feature × version matrix is
 in [§15](15-audit-matrix.md).
 
+This is the draft plan, not the shipping plan. Once the blueprint is promoted,
+the authoritative version registry is `ai/releases/roadmap.json` — it is what
+binds runs to a version and what refuses a canary or a release. Keep this
+section as the exploratory record of why the versions were drawn where they
+were; do not maintain two competing schedules.
+
 ## Milestones
 
 | Version | Goal | Gate to enter |

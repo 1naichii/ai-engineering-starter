@@ -3,12 +3,17 @@ from __future__ import annotations
 import importlib.util
 import json
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[3]
+# version_tools and ticket_tools import workflow_tools by name, and
+# validate_starter imports both. Make that work whichever entry point runs the
+# suite, not only `python3 scripts/ai/run-unit-tests.py`.
+sys.path.insert(0, str(ROOT / "scripts/ai"))
 
 
 def load_module(name: str, path: Path):
@@ -22,6 +27,45 @@ def load_module(name: str, path: Path):
 
 workflow = load_module("workflow_tools_under_test", ROOT / "scripts/ai/workflow_tools.py")
 skills = load_module("skill_tools_under_test", ROOT / "scripts/ai/skill_tools.py")
+versions = load_module("version_tools_under_test", ROOT / "scripts/ai/version_tools.py")
+tickets = load_module("ticket_tools_under_test", ROOT / "scripts/ai/ticket_tools.py")
+
+
+def sandbox(directory: str) -> Path:
+    """The parts of the repository the registry tools read, so a test may mutate
+    them. Deliberately not a full copytree — these cases run per assertion, and
+    copying the whole starter each time cost more than the suite."""
+    temp = Path(directory) / "starter"
+    shutil.copytree(ROOT / "ai/schemas", temp / "ai/schemas")
+    shutil.copytree(ROOT / "ai/releases", temp / "ai/releases")
+    (temp / "docs").mkdir(parents=True)
+    (temp / "tickets").mkdir()
+    shutil.copy2(ROOT / "tickets/TEMPLATE.md", temp / "tickets/TEMPLATE.md")
+    for folder in ("open", "triaged", "closed"):
+        (temp / "tickets" / folder).mkdir()
+    versions.render(temp)
+    return temp
+
+
+def write_roadmap(root: Path, entries: list[dict]) -> None:
+    (root / "ai/releases/roadmap.json").write_text(
+        json.dumps({"schema_version": "1.0.0", "product": "Test", "versions": entries}, indent=2),
+        encoding="utf-8",
+    )
+
+
+def version_entry(version: str, status: str, **overrides) -> dict:
+    entry = {
+        "version": version, "status": status, "theme": "t", "entry_gate": "g",
+        "specs": [], "tickets": [], "canary": None, "skip_canary": False,
+        "skip_reason": None, "rollback_owner": None, "canary_at": None,
+        "released_at": None, "notes": None,
+    }
+    entry.update(overrides)
+    return entry
+
+
+CANARY_BLOCK = {"cohort": "5%", "success_thresholds": ["error_rate < 0.5%"], "stop_conditions": ["error_rate > 1%"]}
 
 
 class WorkflowToolsTests(unittest.TestCase):
@@ -133,6 +177,220 @@ class WorkflowToolsTests(unittest.TestCase):
             proposal.write_text(json.dumps(data), encoding="utf-8")
             with self.assertRaises(SystemExit):
                 skills.validate_proposal(ROOT, scan, proposal)
+
+
+class VersionRegistryTests(unittest.TestCase):
+    def test_only_one_version_may_be_in_canary(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            write_roadmap(root, [
+                version_entry("1.0.0", "canary", canary=CANARY_BLOCK, canary_at="2026-07-25T00:00:00Z"),
+                version_entry("1.1.0", "canary", canary=CANARY_BLOCK, canary_at="2026-07-25T00:00:00Z"),
+            ])
+            with self.assertRaises(SystemExit):
+                versions.check_semantics(root, versions.load_roadmap(root))
+
+    def test_release_is_refused_while_an_earlier_version_is_open(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            write_roadmap(root, [
+                version_entry("1.0.0", "in_progress"),
+                version_entry("1.1.0", "released", canary_at="2026-07-25T00:00:00Z", released_at="2026-07-26T00:00:00Z"),
+            ])
+            with self.assertRaises(SystemExit):
+                versions.check_semantics(root, versions.load_roadmap(root))
+
+    def test_release_without_canary_needs_an_explained_skip(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            write_roadmap(root, [
+                version_entry("1.0.0", "released", released_at="2026-07-26T00:00:00Z", skip_canary=True),
+                version_entry("1.1.0", "planned"),
+            ])
+            with self.assertRaises(SystemExit):
+                versions.check_semantics(root, versions.load_roadmap(root))
+
+            write_roadmap(root, [
+                version_entry(
+                    "1.0.0", "released", released_at="2026-07-26T00:00:00Z",
+                    skip_canary=True, skip_reason="internal-only release, no external cohort exists",
+                ),
+                version_entry("1.1.0", "planned"),
+            ])
+            versions.check_semantics(root, versions.load_roadmap(root))
+
+    def test_a_refused_write_leaves_the_registry_loadable(self) -> None:
+        # Regression: the writers used to persist first and validate after, so a
+        # rejected change left a registry that no later command could even load.
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            before = (root / "ai/releases/roadmap.json").read_text(encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                versions.link(root, "1.0.0", "specs/TEMPLATE.md")
+            self.assertEqual((root / "ai/releases/roadmap.json").read_text(encoding="utf-8"), before)
+
+            versions.set_status(root, "1.0.0", "in_progress", "test")
+            with self.assertRaises(SystemExit):
+                versions.set_status(root, "1.0.0", "released", "test")
+            self.assertEqual(versions.find_version(versions.load_roadmap(root), "1.0.0")["status"], "in_progress")
+            versions.validate(root)
+
+    def test_generated_view_drift_is_detected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            versions.validate(root)
+            (root / "docs/ROADMAP.md").write_text("hand-edited\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                versions.validate(root)
+
+
+class VersionGatedStateTests(unittest.TestCase):
+    def _manifest(self, root: Path, state: str, target_version: str = "1.0.0") -> Path:
+        data = json.loads((ROOT / "ai/templates/run-manifest.json").read_text(encoding="utf-8"))
+        data["state"] = state
+        data["target_version"] = target_version
+        path = root / "ai/runs/test-run/manifest.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def test_canary_is_refused_when_the_version_is_not_in_progress(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            manifest = self._manifest(root, "MERGED")
+            with self.assertRaises(SystemExit):
+                workflow.update_state(manifest, "CANARY", "test", root)
+
+    def test_canary_is_refused_without_a_defined_cohort(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            write_roadmap(root, [version_entry("1.0.0", "in_progress")])
+            manifest = self._manifest(root, "MERGED")
+            with self.assertRaises(SystemExit):
+                workflow.update_state(manifest, "CANARY", "test", root)
+
+    def test_canary_is_allowed_for_an_in_progress_version_with_a_cohort(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            write_roadmap(root, [version_entry("1.0.0", "in_progress", canary=CANARY_BLOCK)])
+            manifest = self._manifest(root, "MERGED")
+            workflow.update_state(manifest, "CANARY", "test", root)
+            self.assertEqual(json.loads(manifest.read_text(encoding="utf-8"))["state"], "CANARY")
+
+    def test_released_is_refused_for_a_version_that_never_entered_canary(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            write_roadmap(root, [version_entry("1.0.0", "in_progress")])
+            manifest = self._manifest(root, "MERGED")
+            with self.assertRaises(SystemExit):
+                workflow.update_state(manifest, "RELEASED", "test", root)
+
+    def test_a_run_cannot_target_a_released_version(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            write_roadmap(root, [
+                version_entry("1.0.0", "released", canary_at="2026-07-25T00:00:00Z", released_at="2026-07-26T00:00:00Z"),
+                version_entry("1.1.0", "planned"),
+            ])
+            with self.assertRaises(SystemExit):
+                versions.assert_target(root, "1.0.0")
+            versions.assert_target(root, "1.1.0")
+
+
+class TicketTests(unittest.TestCase):
+    def _ticket(self, root: Path, folder: str, name: str, **overrides) -> Path:
+        header = {
+            "id": "TICKET-001", "title": "Hold expires mid-confirmation", "status": "OPEN",
+            "severity": "high", "type": "bug", "found_in": "unreleased", "fix_version": "null",
+            "source": "manual", "affected_artifact": "specs/TEMPLATE.md", "promoted_spec": "null",
+            "owner": "unassigned", "created": "2026-07-25", "updated": "null", "closed_as": "null",
+        }
+        header.update(overrides)
+        path = root / "tickets" / folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        body = "\n".join(f"{key}: {value}" for key, value in header.items())
+        path.write_text(f"---\n{body}\n---\n\n# {header['id']}\n", encoding="utf-8")
+        return path
+
+    def test_fix_version_must_exist_in_the_roadmap(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            self._ticket(root, "open", "TICKET-001-hold.md", fix_version="9.9.9")
+            with self.assertRaises(SystemExit):
+                tickets.validate(root)
+
+    def test_status_must_agree_with_the_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            self._ticket(root, "open", "TICKET-001-hold.md", status="CLOSED", closed_as="fixed")
+            with self.assertRaises(SystemExit):
+                tickets.validate(root)
+
+    def test_a_triaged_ticket_needs_a_fix_version_and_an_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            self._ticket(root, "triaged", "TICKET-001-hold.md", status="TRIAGED", fix_version="1.0.0")
+            with self.assertRaises(SystemExit):
+                tickets.validate(root)
+
+            self._ticket(
+                root, "triaged", "TICKET-001-hold.md",
+                status="TRIAGED", fix_version="1.0.0", owner="dana",
+            )
+            tickets.validate(root)
+
+    def test_duplicate_ids_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            self._ticket(root, "open", "TICKET-001-hold.md")
+            self._ticket(root, "closed", "TICKET-001-other.md", status="CLOSED", closed_as="fixed", owner="dana", fix_version="1.0.0")
+            with self.assertRaises(SystemExit):
+                tickets.validate(root)
+
+    def test_slug_truncates_at_a_word_boundary(self) -> None:
+        # Regression: a flat [:60] cut produced "...closing-bala.md".
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            tickets.create(
+                root, "high",
+                "Statement API and support tool report different closing balances for the same account-day",
+                "bug", "unreleased", "manual", "specs/TEMPLATE.md", "dana", "2026-07-25",
+            )
+            name = next(iter((root / "tickets/open").glob("*.md"))).name
+            self.assertLessEqual(len(name), 60 + len("TICKET-001-") + len(".md"))
+            self.assertFalse(name.replace(".md", "").endswith("-"))
+            self.assertNotIn("-bala.md", name)
+            tickets.validate(root)
+
+    def test_promoted_spec_is_required_only_once_scheduled(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            (root / "specs/draft").mkdir(parents=True)
+            (root / "specs/draft/SPEC-009-hold.md").write_text("# SPEC-009\n", encoding="utf-8")
+            self._ticket(
+                root, "triaged", "TICKET-001-hold.md",
+                status="SCHEDULED", fix_version="1.0.0", owner="dana",
+            )
+            with self.assertRaises(SystemExit):
+                tickets.validate(root)
+
+            self._ticket(
+                root, "triaged", "TICKET-001-hold.md",
+                status="SCHEDULED", fix_version="1.0.0", owner="dana",
+                promoted_spec="specs/draft/SPEC-009-hold.md",
+            )
+            tickets.validate(root)
+
+    def test_created_ticket_validates_and_takes_the_next_id(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = sandbox(directory)
+            self._ticket(root, "open", "TICKET-001-hold.md")
+            self.assertEqual(tickets.next_id(root), "TICKET-002")
+            tickets.create(
+                root, "medium", "Filter chip does not clear", "bug",
+                "unreleased", "manual", "docs/DESIGN.md", "dana", "2026-07-25",
+            )
+            tickets.validate(root)
 
 
 if __name__ == "__main__":

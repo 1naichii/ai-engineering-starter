@@ -30,6 +30,7 @@ Suggested reading order:
 1. **What & why** -> [01-pitch.md](01-pitch.md) -> [02-mental-model.md](02-mental-model.md) -> [03-feature-scope.md](03-feature-scope.md)
 2. **When** -> [10-roadmap.md](10-roadmap.md)
 3. **Technical detail** -> [04-tech-stack.md](04-tech-stack.md) through [09-folder-structure.md](09-folder-structure.md)
+4. **Look & feel** -> [16-ux-design.md](16-ux-design.md)
 
 Markers: **§n** = cross-reference to another section; a code block marked
 **binding** is a contract or algorithm, not an illustration.
@@ -62,6 +63,7 @@ Markers: **§n** = cross-reference to another section; a code block marked
 | [13-positioning.md](13-positioning.md) | §13 | Positioning and why the project matters |
 | [14-deploy-scaling.md](14-deploy-scaling.md) | §14 | Deployment and the scaling path |
 | [15-audit-matrix.md](15-audit-matrix.md) | §15 | Feature × version matrix and audit tables |
+| [16-ux-design.md](16-ux-design.md) | §16 | UX and design intent, upstream of `docs/DESIGN.md` |
 
 ## One-paragraph summary
 

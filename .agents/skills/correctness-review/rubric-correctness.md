@@ -51,3 +51,7 @@ historically gone wrong, worth a second look when the diff touches them:
 - New functions with no caller, and calls with no import.
 - Rollback or feature-flag mechanisms the specification requires and the diff
   omits.
+- User-visible changes that render only the success path: a view whose empty,
+  loading, partial, or error state is defined in `docs/DESIGN.md` or the
+  specification's `UI/UX impact` and absent from the diff is a finding, as is a
+  raw color or spacing value where a design token exists.

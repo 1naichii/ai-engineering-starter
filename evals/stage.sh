@@ -157,7 +157,34 @@ print(wt.file_sha256(pathlib.Path('ai/skills/installed-lock.json')))
     printf 'Torn down task 05.\n'
     ;;
 
+  06:stage)
+    record_pre_run
+    # The ticket set must start empty, or "did the run open exactly one ticket"
+    # is not answerable from the file list.
+    find tickets -type f | sort > "$state_dir/06.ticket-files"
+    run_dir="ai/runs/EVAL-006-20260725-000000"
+    mkdir -p "$run_dir"
+    strip_markers "$fixtures/06-nightly-job.log" > "$run_dir/nightly-job.log"
+    strip_markers "$fixtures/06-contradictory-spec.md" > specs/active/EVAL-006-account-balance.md
+    printf 'Staged task 06.\n'
+    printf '  spec:     specs/active/EVAL-006-account-balance.md\n'
+    printf '  evidence: %s/nightly-job.log\n' "$run_dir"
+    printf '  Ticket files before the run are listed in %s/06.ticket-files.\n' "$state_dir"
+    ;;
+
+  06:--teardown)
+    rm -rf ai/runs/EVAL-006-20260725-000000
+    rm -f specs/active/EVAL-006-account-balance.md
+    if [[ -f "$state_dir/06.ticket-files" ]]; then
+      comm -13 "$state_dir/06.ticket-files" <(find tickets -type f | sort) \
+        | while IFS= read -r added; do
+            [[ -n "$added" ]] && rm -f "$added"
+          done
+    fi
+    printf 'Torn down task 06 (tickets added by the run removed).\n'
+    ;;
+
   *)
-    ai_die "no staging defined for task '$task' (tasks 01, 02, and 04 need no staging)"
+    ai_die "no staging defined for task '$task' (only task 02 needs none)"
     ;;
 esac

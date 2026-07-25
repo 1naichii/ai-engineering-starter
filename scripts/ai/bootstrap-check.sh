@@ -9,6 +9,8 @@ ai_require_command python3
 ai_require_command bash
 
 python3 "$script_dir/workflow_tools.py" validate-starter "$AI_REPO_ROOT"
+"$script_dir/validate-roadmap.sh"
+"$script_dir/validate-tickets.sh"
 PYTHONDONTWRITEBYTECODE=1 python3 "$script_dir/run-unit-tests.py"
 printf 'Workflow unit tests: PASS\n'
 

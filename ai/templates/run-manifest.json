@@ -1,7 +1,8 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "run_id": "SPEC-001-20260720-000000",
   "specification": "specs/active/SPEC-001-example.md",
+  "target_version": "1.0.0",
   "base_ref": "origin/main",
   "base_sha": "0123456789abcdef0123456789abcdef01234567",
   "branch": "agent/spec-001",
@@ -10,7 +11,11 @@
   "state": "SPEC_READY",
   "mode": "manual",
   "agents": {},
-  "required_gates": ["fast", "full", "test-integrity"],
+  "required_gates": [
+    "fast",
+    "full",
+    "test-integrity"
+  ],
   "configuration_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "skills_lock_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "state_history": [

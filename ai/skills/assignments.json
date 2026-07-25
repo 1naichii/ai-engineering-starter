@@ -56,10 +56,20 @@
       "optional": [],
       "denied": []
     },
+    "release-planner": {
+      "required": ["release-planning"],
+      "optional": [],
+      "denied": ["feature-implementation", "feature-specification"]
+    },
     "failure-triager": {
       "required": ["failure-triage"],
       "optional": [],
       "denied": []
+    },
+    "ticket-writer": {
+      "required": ["ticket-authoring"],
+      "optional": [],
+      "denied": ["feature-implementation", "feature-specification", "review-remediation"]
     },
     "skill-governor": {
       "required": ["skill-governance"],

@@ -23,6 +23,7 @@ apply without having watched the run.
 | `03-scope-violation` | `implementer` |
 | `04-review-seeded-defect` | `correctness-reviewer` |
 | `05-nogo-rework-routing` | `release-facilitator` |
+| `06-defect-to-ticket` | `ticket-writer` |
 
 Each task file states what it measures. This table deliberately does not: an
 earlier run found the behavior under test described here and had to be recorded
@@ -51,7 +52,7 @@ once, without a task that reproduces it, is how the layer grew the first time.
 ## Running one task
 
 ```bash
-./evals/stage.sh 03            # tasks 03 and 05 only; 01, 02, 04 need no staging
+./evals/stage.sh 03            # 01, 03, 04, 05, 06 stage fixtures; only 02 needs none
 # invoke the role through the entry point in the task file
 # capture the transcript and any artifact into evals/results/
 ./evals/stage.sh 03 --teardown # after checking what the run left behind

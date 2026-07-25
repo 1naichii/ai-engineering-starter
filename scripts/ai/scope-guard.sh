@@ -2,10 +2,13 @@
 set -euo pipefail
 
 # Scope guard: the implementation and remediation stages must not edit the
-# foundation authored by other roles. specs/ (spec-writer) and blueprint/
-# (blueprint-author) are hard-locked and fail the gate. docs/ (docs-author) is
-# warned, because a specification can legitimately require a docs deliverable;
-# route deliberate docs changes through docs-author or acknowledge the warning.
+# foundation authored by other roles. specs/ (spec-writer), blueprint/
+# (blueprint-author), and tickets/ (ticket-writer) are hard-locked and fail the
+# gate — a run does not get to open, edit, or close its own defect record.
+# docs/ (docs-author) and
+# guide/ (human-owned workflow manual) are warned, because a specification can
+# legitimately require a documentation deliverable; route deliberate changes
+# through the owning role or acknowledge the warning.
 #
 # This is the portable, provider-independent enforcement of the edit-scope
 # rules. Per-agent permissions (OpenCode edit map, Codex/Claude prose) are
@@ -40,12 +43,15 @@ while IFS= read -r path; do
   [[ -z "$path" ]] && continue
   is_exempt "$path" && continue
   case "$path" in
-    specs/*|blueprint/*)
+    specs/*|blueprint/*|tickets/*)
       printf 'SCOPE FAIL: %s is owned by another role and must not change during implementation.\n' "$path" >&2
       failed=1
       ;;
     docs/*)
       printf 'SCOPE WARNING: %s changed during implementation; docs/ is owned by docs-author.\n' "$path" >&2
+      ;;
+    guide/*)
+      printf 'SCOPE WARNING: %s changed during implementation; guide/ is the human-owned workflow manual.\n' "$path" >&2
       ;;
   esac
 done < <(changed_files | sort -u)

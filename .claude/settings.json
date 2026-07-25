@@ -21,7 +21,14 @@
       "Bash(./scripts/ai/verify-test-integrity.sh)",
       "Bash(./scripts/ai/verify-test-integrity.sh *)",
       "Bash(./scripts/ai/collect-diff.sh *)",
-      "Bash(./scripts/ai/validate-run-artifacts.sh *)"
+      "Bash(./scripts/ai/validate-run-artifacts.sh *)",
+      "Bash(./scripts/ai/validate-roadmap.sh)",
+      "Bash(./scripts/ai/validate-roadmap.sh *)",
+      "Bash(./scripts/ai/validate-tickets.sh)",
+      "Bash(./scripts/ai/validate-tickets.sh *)",
+      "Bash(python3 scripts/ai/version_tools.py validate *)",
+      "Bash(python3 scripts/ai/version_tools.py current *)",
+      "Bash(python3 scripts/ai/version_tools.py status *)"
     ],
     "deny": [
       "Bash(git stash)",

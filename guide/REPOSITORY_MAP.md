@@ -12,8 +12,10 @@ Edit these. Everything in the next section is rendered from them.
 | `.agents/skills/<skill>/SKILL.md` | Shared role procedures; the single source of truth for every provider |
 | `.agents/skills/<skill>/rubric-*.md` | Review and acceptance criteria, loaded with the skill that uses them |
 | `blueprint/` | Exploratory multi-file project draft, upstream of `docs/` and `specs/` |
-| `docs/` | Product, architecture, policy, and operating sources of truth |
+| `docs/` | Product, design, architecture, and domain sources of truth — what the product is |
+| `guide/` | The workflow manual — how the harness operates; human-owned, no agent role writes it |
 | `specs/` | Draft, active, and completed feature contracts |
+| `tickets/` | Defects found against a released or in-progress version, owned by `ticket-writer` |
 
 ## Instruction layer — generated
 
@@ -23,6 +25,7 @@ Never edit by hand. `scripts/ai/skill_tools.py` renders them and
 | Path | Rendered from |
 |---|---|
 | `CLAUDE.md` | `AGENTS.md` + `.claude/context-appendix.md` |
+| `docs/ROADMAP.md` | `ai/releases/roadmap.json`, via `scripts/ai/version_tools.py render` |
 | `.claude/skills/<skill>/` | Pointers to `.agents/skills/` |
 | `BEGIN GENERATED ROLE BRIEF` regions in every adapter | `.agents/roles/<role>.md` |
 | `BEGIN GENERATED SKILL ROUTING` and `PERMISSIONS` regions | `ai/skills/assignments.json` |
@@ -48,8 +51,9 @@ maps, sandbox modes — is authored and is where machine enforcement lives.
 
 | Path | Purpose |
 |---|---|
-| `ai/schemas/` | JSON Schema contracts for workflow artifacts |
+| `ai/schemas/` | JSON Schema contracts for workflow artifacts, the release roadmap, and ticket headers |
 | `ai/templates/` | Valid examples and bootstrap templates |
+| `ai/releases/roadmap.json` | Product version registry — the source of truth for what each `1.x.x` version contains and its status |
 | `ai/skills/assignments.json` | Provider-neutral role-to-skill source of truth |
 | `ai/skills/installed-lock.json` | Hash-locked inventory of live skills |
 | `ai/skills/staging/` | Ignored quarantine for copied third-party skills |
@@ -81,7 +85,9 @@ the workflow.
 ## Separation of concerns
 
 - Exploratory intent lives in the `blueprint/` draft, upstream and non-authoritative.
-- Product truth lives in specifications and domain documents.
+- Product truth lives in specifications and domain documents; how the workflow
+  operates lives in `guide/`. The two were one directory until a reader could no
+  longer tell whether a document described the product or the harness.
 - Reusable role procedure lives in shared skills; role identity lives in role briefs.
 - Every instruction has exactly one authored source; copies are generated and gated.
 - Vendor adapters stay thin and native; their permission maps carry the enforcement.

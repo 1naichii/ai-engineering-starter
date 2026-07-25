@@ -1,0 +1,1 @@
+Load `feature-implementation`. Implement only the active specification and approved plan, in plan order, with the smallest complete change. Preserve existing user changes and documented invariants. Do not review your own work. Run `./scripts/ai/fast-gate.sh` and report changed files, requirements covered, tests, commands, deviations, and remaining risks.

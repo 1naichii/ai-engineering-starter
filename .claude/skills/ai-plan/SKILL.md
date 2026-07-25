@@ -6,5 +6,3 @@ disable-model-invocation: true
 ---
 
 Delegate to the `architect` agent: create a technical plan for `$ARGUMENTS`.
-
-Stop on material ambiguity or unapproved risk. Do not edit files.

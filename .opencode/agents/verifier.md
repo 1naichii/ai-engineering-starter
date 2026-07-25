@@ -30,4 +30,6 @@ Optional skills: none
 Denied skills: feature-implementation
 END GENERATED SKILL ROUTING
 
-Load `verification`. Inspect the complete diff and evidence directly. Do not rely on summaries or edit files. Return `PASS`, `FAIL`, or `NEEDS_HUMAN_DECISION` with blocking evidence.
+BEGIN GENERATED ROLE BRIEF
+Load `verification`. Inspect the specification, complete diff, original findings, remediation, test changes, and command results directly; summaries are not evidence. Score against the skill's Definition of done rubric. Check two things against the diff rather than against the artifacts describing it: a disposition claiming a fix the diff does not contain, and a test suite whose fixtures make the failure path unreachable. Return PASS, FAIL, or NEEDS_HUMAN_DECISION with blocking evidence. Return your result in the response — the runner extracts and persists artifacts, so writing files is not part of this role.
+END GENERATED ROLE BRIEF

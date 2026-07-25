@@ -4,4 +4,4 @@ agent: architect
 subtask: true
 ---
 
-Create a technical plan for `$ARGUMENTS`. Stop on material ambiguity or unapproved risk. Do not edit files.
+Create a technical plan for `$ARGUMENTS`.

@@ -19,7 +19,7 @@ them.
 - The run directory `ai/runs/<run_id>/` and its `manifest.json`.
 - `verification.json`, the reviews, `remediation` (if any), `final.diff`, and the gate logs in that run directory.
 - The active specification under `specs/active/`.
-- The Definition of done in `AGENTS.md`.
+- The Definition of done rubric at `.agents/skills/verification/rubric-definition-of-done.md`.
 
 ## Procedure
 

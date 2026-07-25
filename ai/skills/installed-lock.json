@@ -14,7 +14,7 @@
       "path": ".agents/skills/correctness-review",
       "source": "repository",
       "source_ref": null,
-      "sha256": "ffefafdee6aa8c3eb497ecb655504e32b3ed094160c08870b54dafc5194abc49",
+      "sha256": "325803fc13bff828be3c76d84b62a551ac4036650400d5fb0958ce75759be158",
       "trust": "repository"
     },
     {
@@ -54,7 +54,7 @@
       "path": ".agents/skills/release-handoff",
       "source": "repository",
       "source_ref": null,
-      "sha256": "3f520738aa47c0604308dc9d28386d3e5c669ed9bdeea2c09b8c32dbff928f37",
+      "sha256": "f00a5ecff198999024d2c9edaecf77b4e9125f795c8c7ac300c0d5aa3ee1ac7f",
       "trust": "repository"
     },
     {
@@ -70,7 +70,7 @@
       "path": ".agents/skills/security-review",
       "source": "repository",
       "source_ref": null,
-      "sha256": "de93f35df4144d8089d68e259061e2a530b0a1937f68e04a2879780b24539186",
+      "sha256": "8a54cf3036009fee217ef6bcc044f5c056c71ac8990b265730b349f046f0113c",
       "trust": "repository"
     },
     {
@@ -94,7 +94,7 @@
       "path": ".agents/skills/verification",
       "source": "repository",
       "source_ref": null,
-      "sha256": "ee717dc6cb54cb4b8640a6679f748b1439907f1f884b3507a7c937f6365c9632",
+      "sha256": "99ae1d91ce29b3d3e234cf45c0475b457259ca202200a3be3b8c238cdc61faf5",
       "trust": "repository"
     },
     {

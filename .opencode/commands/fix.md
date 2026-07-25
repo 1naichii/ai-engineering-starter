@@ -4,4 +4,4 @@ agent: fixer
 subtask: true
 ---
 
-Remediate the original findings for `$ARGUMENTS`. Preserve every finding and disposition. Do not change the specification or weaken tests.
+Remediate the original findings for `$ARGUMENTS`.

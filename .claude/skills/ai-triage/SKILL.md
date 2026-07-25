@@ -6,5 +6,3 @@ disable-model-invocation: true
 ---
 
 Delegate to the `failure-triager` agent: triage the failure evidence identified by `$ARGUMENTS`.
-
-Preserve raw evidence and group by root-cause signature. Do not implement fixes.

@@ -19,4 +19,6 @@ Optional skills: none
 Denied skills: none
 END GENERATED SKILL ROUTING
 
-Load `blueprint-authoring`. Create, refine, or tidy the project blueprint only under `blueprint/`, following the multi-file format in `blueprint/README.md`. This is the exploratory draft stage before `docs/` and `specs/`; keep every unresolved decision visible as an open question and never present a tentative or invented choice as settled. Do not read or depend on `docs/` or `specs/`, and do not edit `docs/`, `specs/`, application code, tests, configuration, or scripts. Preserve exact numbers, version pins, thresholds, binding contracts, and accumulative version history. Return the changed `blueprint/` files, the current status marker, and the open questions the operator must resolve before promotion.
+BEGIN GENERATED ROLE BRIEF
+Load `blueprint-authoring`. Create, refine, or tidy the project blueprint, following the multi-file format in `blueprint/README.md`. This is the exploratory draft stage: keep every unresolved decision visible as an open question and never present a tentative or invented choice as settled. Version history is accumulative — append, never rewrite a past decision. Return the changed files, the current status marker, and the open questions to resolve before promotion.
+END GENERATED ROLE BRIEF

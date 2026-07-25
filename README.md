@@ -4,7 +4,9 @@ Starter repository for specification-driven software delivery with independent a
 
 ## What this repository provides
 
-- One portable instruction layer: `AGENTS.md`, `blueprint/`, `docs/`, `specs/`, and `.agents/skills/`.
+- One portable instruction layer: `AGENTS.md`, `blueprint/`, `docs/`, `specs/`, `.agents/skills/`, and one authored brief per role in `.agents/roles/`.
+- A generated context layer: `CLAUDE.md` is rendered from `AGENTS.md` plus `.claude/context-appendix.md`, and every role brief is rendered into all three adapter trees. `validate-skill-routing.sh` fails on drift in any of them.
+- An eval suite under `evals/` that measures whether a change to the instruction layer preserved agent behavior, with `evals/context-report.sh` for the token-cost side of the same question.
 - Native Codex adapters under `.codex/`.
 - Native OpenCode adapters under `.opencode/` and `opencode.json`.
 - Native Claude Code adapters under `.claude/`.
@@ -192,6 +194,26 @@ The approval command verifies the proposal hash, promotes the skill, updates `ai
 ## Repository map
 
 See `docs/REPOSITORY_MAP.md` for every file and its purpose. See `docs/USAGE.md` for end-to-end examples, `docs/AI_WORKFLOW.md` for the state machine, and `docs/AUDIT_REPORT.md` for the current maturity verdict and residual adoption work.
+
+## Changing the instruction layer
+
+Edit the source, never the generated copy:
+
+| To change | Edit | Then |
+|---|---|---|
+| Repository context for every runtime | `AGENTS.md` | re-run the configurator |
+| Claude-only behavior | `.claude/context-appendix.md` | re-run the configurator |
+| What a role does | `.agents/roles/<role>.md` | re-run the configurator |
+| A procedure or its review criteria | `.agents/skills/<name>/` | `sync-lock`, then the configurator |
+
+`CLAUDE.md` and every adapter body are generated. Editing them directly fails
+`validate-skill-routing.sh`, which is the point — the same instruction used to be
+written by hand three times, and the copies had already drifted.
+
+Measure before and after: `evals/` for behavior, `evals/context-report.sh`
+for cost. A smaller number is only an improvement if the eval scores hold, and
+any instruction you add back must trace to a measured gap in that suite. The
+recorded baseline is `evals/results/2026-07-25-baseline.md`.
 
 ## Sources and design basis
 

@@ -14,7 +14,7 @@ printf 'Workflow unit tests: PASS\n'
 
 while IFS= read -r script; do
   bash -n "$script"
-done < <(find "$AI_REPO_ROOT/scripts" -type f -name '*.sh' -print)
+done < <(find "$AI_REPO_ROOT" -path "$AI_REPO_ROOT/.git" -prune -o -type f -name '*.sh' -print)
 printf 'Shell syntax: PASS\n'
 
 printf 'Locked provider: %s\n' "$AI_PROVIDER"

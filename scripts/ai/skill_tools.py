@@ -17,6 +17,16 @@ BEGIN_ROUTING = "BEGIN GENERATED SKILL ROUTING"
 END_ROUTING = "END GENERATED SKILL ROUTING"
 BEGIN_PERMISSIONS = "BEGIN GENERATED SKILL PERMISSIONS"
 END_PERMISSIONS = "END GENERATED SKILL PERMISSIONS"
+# CLAUDE.md is AGENTS.md plus a Claude-only appendix. The portable layer must not
+# carry provider-specific behavior, because Codex and OpenCode read AGENTS.md.
+CLAUDE_APPENDIX = ".claude/context-appendix.md"
+CLAUDE_APPENDIX_MARK = "<!-- BEGIN CLAUDE APPENDIX -->"
+# One authored brief per role, rendered into all three adapters. Before this,
+# each role's instructions were written by hand three times and nothing checked
+# that the copies agreed; they had already diverged.
+BEGIN_BRIEF = "BEGIN GENERATED ROLE BRIEF"
+END_BRIEF = "END GENERATED ROLE BRIEF"
+ROLES_DIR = ".agents/roles"
 # Claude Code discovers skills only under .claude/skills/. Pointer files keep
 # .agents/skills/ the single source of truth. The ai- prefix is reserved for
 # human-invoked workflow commands so a promoted skill can never shadow one.
@@ -198,6 +208,51 @@ def claude_pointer_text(name: str, description: str) -> str:
     )
 
 
+def role_brief(root: Path, role: str) -> str | None:
+    path = root / ROLES_DIR / f"{role}.md"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8").strip("\n")
+    if not text.strip():
+        fail(f"role brief is empty: {path}")
+    return text
+
+
+def wrap_paragraph(text: str, width: int = 78) -> str:
+    """Hard-wrap prose for TOML bodies, leaving list and blank lines intact."""
+    out: list[str] = []
+    for line in text.split("\n"):
+        if not line.strip() or re.match(r"^\s*(\d+\.|[-*])\s", line):
+            out.append(line)
+            continue
+        words, current = line.split(), ""
+        for word in words:
+            if current and len(current) + 1 + len(word) > width:
+                out.append(current)
+                current = word
+            else:
+                current = f"{current} {word}" if current else word
+        out.append(current)
+    return "\n".join(out)
+
+
+def brief_block(brief: str, wrap: bool = False) -> str:
+    body = wrap_paragraph(brief) if wrap else brief
+    return "\n".join([BEGIN_BRIEF, body, END_BRIEF])
+
+
+def render_claude_md_text(root: Path) -> str:
+    core = (root / "AGENTS.md").read_text(encoding="utf-8").rstrip("\n")
+    appendix = (root / CLAUDE_APPENDIX).read_text(encoding="utf-8").strip("\n")
+    return f"{core}\n\n{CLAUDE_APPENDIX_MARK}\n\n{appendix}\n"
+
+
+def render_claude_md(root: Path) -> None:
+    if not (root / CLAUDE_APPENDIX).is_file():
+        return
+    (root / "CLAUDE.md").write_text(render_claude_md_text(root), encoding="utf-8", newline="\n")
+
+
 def replace_between(text: str, begin: str, end: str, replacement: str) -> str:
     pattern = re.compile(
         rf"^[^\n]*{re.escape(begin)}[^\n]*\n.*?^[^\n]*{re.escape(end)}[^\n]*$",
@@ -213,10 +268,13 @@ def render_agent_routing(root: Path, assignments: dict[str, Any]) -> None:
         required = sorted(mapping["required"])
         optional = sorted(mapping["optional"])
         denied = sorted(mapping["denied"])
+        brief = role_brief(root, role)
         codex_path = root / ".codex/agents" / f"{role}.toml"
         if codex_path.is_file():
             text = codex_path.read_text(encoding="utf-8")
             text = replace_between(text, BEGIN_ROUTING, END_ROUTING, routing_block(required, optional, denied))
+            if brief is not None:
+                text = replace_between(text, BEGIN_BRIEF, END_BRIEF, brief_block(brief, wrap=True))
             codex_path.write_text(text, encoding="utf-8", newline="\n")
         open_path = root / ".opencode/agents" / f"{role}.md"
         if open_path.is_file():
@@ -226,14 +284,19 @@ def render_agent_routing(root: Path, assignments: dict[str, Any]) -> None:
             permission_lines.append(f"    # {END_PERMISSIONS}")
             text = replace_between(text, BEGIN_PERMISSIONS, END_PERMISSIONS, "\n".join(permission_lines))
             text = replace_between(text, BEGIN_ROUTING, END_ROUTING, routing_block(required, optional, denied))
+            if brief is not None:
+                text = replace_between(text, BEGIN_BRIEF, END_BRIEF, brief_block(brief))
             open_path.write_text(text, encoding="utf-8", newline="\n")
         claude_path = root / ".claude/agents" / f"{role}.md"
         if claude_path.is_file():
             text = claude_path.read_text(encoding="utf-8")
             text = replace_between(text, BEGIN_PERMISSIONS, END_PERMISSIONS, claude_permission_block(required, optional))
             text = replace_between(text, BEGIN_ROUTING, END_ROUTING, routing_block(required, optional, denied))
+            if brief is not None:
+                text = replace_between(text, BEGIN_BRIEF, END_BRIEF, brief_block(brief))
             claude_path.write_text(text, encoding="utf-8", newline="\n")
     render_claude_skill_pointers(root)
+    render_claude_md(root)
 
 
 def render_claude_skill_pointers(root: Path) -> None:
@@ -281,6 +344,38 @@ def validate_repository_skill_state(root: Path) -> None:
     reserved = sorted(name for name in live if name.startswith(CLAUDE_COMMAND_PREFIX))
     if reserved:
         fail(f"skill names starting with {CLAUDE_COMMAND_PREFIX!r} are reserved for Claude workflow commands: {reserved}")
+    for role in assignments["roles"]:
+        brief = role_brief(root, role)
+        adapters = [
+            f".claude/agents/{role}.md",
+            f".opencode/agents/{role}.md",
+            f".codex/agents/{role}.toml",
+        ]
+        if brief is None:
+            # An adapter carrying the marker with no source behind it would keep
+            # rendering whatever text happened to be there last.
+            orphaned = [
+                rel for rel in adapters
+                if (root / rel).is_file() and BEGIN_BRIEF in (root / rel).read_text(encoding="utf-8")
+            ]
+            if orphaned:
+                fail(f"missing role brief {ROLES_DIR}/{role}.md for adapters: {orphaned}")
+            continue
+        for rel, wrap in (
+            (f".claude/agents/{role}.md", False),
+            (f".opencode/agents/{role}.md", False),
+            (f".codex/agents/{role}.toml", True),
+        ):
+            path = root / rel
+            if path.is_file() and brief_block(brief, wrap=wrap) not in path.read_text(encoding="utf-8"):
+                fail(f"role brief drift: {rel} does not match {ROLES_DIR}/{role}.md")
+    claude_md = root / "CLAUDE.md"
+    if (root / CLAUDE_APPENDIX).is_file() and claude_md.is_file():
+        if claude_md.read_text(encoding="utf-8") != render_claude_md_text(root):
+            fail(
+                "CLAUDE.md drift: it is generated from AGENTS.md plus "
+                f"{CLAUDE_APPENDIX}. Edit those and re-run the configurator."
+            )
     for role in assignments["roles"]:
         mapping = assignments["roles"][role]
         expected_routing = routing_block(sorted(mapping["required"]), sorted(mapping["optional"]), sorted(mapping["denied"]))

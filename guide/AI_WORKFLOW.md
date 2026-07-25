@@ -12,8 +12,15 @@
 
 The state machine below is the core loop. Two phases bracket it:
 
-- **Foundation (before `DRAFT`).** `blueprint-author` drafts the exploratory `blueprint/`; `docs-author` transcribes the approved blueprint into the durable `docs/` foundation; `spec-writer` turns a buildable feature into a `specs/` contract. These are authored once and maintained, never invented during implementation.
+- **Foundation (before `DRAFT`).** `blueprint-author` drafts the exploratory `blueprint/`; `docs-author` transcribes the approved blueprint into the durable `docs/` foundation, including `docs/DESIGN.md` for user-visible behavior; `spec-writer` turns a buildable feature into a `specs/` contract. These are authored once and maintained, never invented during implementation.
 - **Handoff (after `READY_FOR_HUMAN`).** The runner stops; `release-facilitator` briefs the human go/no-go and, only on the human's decision, records the outcome and either finalizes (merge, archive, cleanup) or routes the rework. It never merges, pushes, or deploys.
+
+Two registries run alongside the loop rather than inside it. `release-planner`
+maintains `ai/releases/roadmap.json` — which `1.x.x` versions exist and where
+each one is between planned and released. `ticket-writer` maintains `tickets/` —
+what is known to be wrong. Every run is bound to a target version at creation,
+and every ticket is bound to a fix version, so the question "what is in this
+release" has one answer that a script can check.
 
 ## State machine
 
@@ -55,6 +62,22 @@ stateDiagram-v2
 
 Any failed gate returns the task to the earliest state whose artifact must change. `MERGED` is not `RELEASED`.
 
+### The deployment tail is gated on the version registry
+
+`MERGED → CANARY → RELEASED` is where a state machine usually becomes
+decoration: the states exist, and whether they were ever true is anyone's guess.
+Here each run manifest carries a `target_version`, and `update-run-state.sh`
+asks `ai/releases/roadmap.json` before recording either state.
+
+| Transition | Refused unless |
+|---|---|
+| `→ CANARY` | The target version is `in_progress` (or already `canary`) **and** defines a cohort, success thresholds, and stop conditions |
+| `→ RELEASED` | The target version is `canary`, or is `in_progress` with `skip_canary` and a written `skip_reason` |
+
+A run cannot even be created against a version that is already released or
+superseded. Recording the version's own status is a separate, human-decided step
+performed by `release-planner` through `version_tools.py set-status`.
+
 The runner enforces an explicit transition table. It rejects unknown states and skipped transitions. Agent text cannot advance state; only the deterministic runner may update the manifest after validating the required artifact.
 
 ### Rejection and rework
@@ -95,6 +118,8 @@ The table spans the whole lifecycle: the foundation authored before the core loo
 | Role | Receives | Must not receive |
 |---|---|---|
 | Blueprint author | Operator idea or an existing blueprint to refine | Write access to `docs/`, `specs/`, or code |
+| Release planner | Roadmap registry, open specs and tickets, risk policy | Authority to decide a deployment, or to write specs, tickets, docs, or code |
+| Ticket writer | One defect report and its evidence, the roadmap, the artifact it violates | Permission to fix the defect, write a specification, or assign a fix version |
 | Docs author | Approved blueprint or durable source, `docs/` targets | A license to invent product decisions |
 | Spec writer | Product request, `docs/` foundation, `specs/TEMPLATE.md` | Permission to change the foundation or code |
 | Architect | Spec, relevant architecture/invariants/source/tests | Unrelated product history |
@@ -132,12 +157,34 @@ FULL_GATE_PASSED    -> PASS verification + full-gate.log
 
 Validation fails when a required artifact is missing; optional-file validation is not considered sufficient.
 
+## Ticket lifecycle
+
+A defect enters through `tickets/`, not through a specification. Most defects
+need a fix, not a product decision; promoting every one into a specification
+would make the specification set a bug list, and quietly rewriting a spec to
+match broken behavior is the failure this separation exists to prevent.
+
+```text
+found (run artifact, review finding, telemetry, human report)
+  -> /ai-ticket            tickets/open/      OPEN        fix_version null
+  -> triage                tickets/triaged/   TRIAGED     fix_version + owner assigned
+  -> promote-ticket.sh     tickets/triaged/   SCHEDULED   linked to a specification
+  -> fix merges, human closes  tickets/closed/  CLOSED    closed_as recorded
+```
+
+A `defect-in-spec` ticket is the one that re-enters the core loop: it routes the
+run to `NEEDS_HUMAN_DECISION` and back to `SPEC_READY`, because the contract —
+not the code — is what is wrong.
+
+Critical and high tickets with no `fix_version` are release stop conditions.
+`validate-tickets.sh` reports them; `release-planner` decides what happens.
+
 ## Work queues
 
 Normalize each external signal into a task containing source, severity, domain, reproducer, expected behavior, evidence, constraints, and acceptance tests.
 
 ```text
-roadmap/issue -> specification queue
+ticket -> fix_version -> specification or fix queue
 compiler/type errors -> file/module queue
 stack traces -> failure-signature queue
 test failures -> suite/domain queue

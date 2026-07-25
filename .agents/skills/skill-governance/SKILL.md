@@ -15,8 +15,8 @@ Require:
 - skill-scan.json;
 - ai/skills/assignments.json;
 - current Codex and OpenCode agent definitions;
-- docs/AI_RISK_POLICY.md;
-- docs/SKILL_GOVERNANCE.md.
+- guide/AI_RISK_POLICY.md;
+- guide/SKILL_GOVERNANCE.md.
 
 ## Procedure
 

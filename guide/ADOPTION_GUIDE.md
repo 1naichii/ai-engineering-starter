@@ -2,7 +2,9 @@
 
 ## Phase 0 — Customize the oracle
 
-Draft the project `blueprint/` first (blueprint command or the `blueprint-author` role), then transcribe it into the foundation with the docs command or `docs-author`: complete the product, architecture, engineering, invariant, security, ownership, testing, command, and observability documents. Configure real project commands. Do not start multi-agent coding while material product rules remain placeholders.
+Draft the project `blueprint/` first (blueprint command or the `blueprint-author` role), then transcribe it into the foundation with the docs command or `docs-author`: complete the product, design, architecture, engineering, invariant, security, ownership, testing, command, and observability documents. `docs/DESIGN.md` matters as much as the rest if the product has a user interface — it is what a specification's `UI/UX impact` section and the correctness rubric are checked against. Configure real project commands. Do not start multi-agent coding while material product rules remain placeholders.
+
+Then set the shipping plan: replace the placeholder in `ai/releases/roadmap.json` with your real first version (roadmap command or `release-planner`). Every run is bound to a version at creation, so a roadmap that still says `[First releasable slice]` will bind every run to a placeholder.
 
 ## Phase 1 — Static validation
 
@@ -12,7 +14,7 @@ Run:
 ./scripts/ai/bootstrap-check.sh
 ```
 
-Confirm Codex trusts the repository so project config/rules load. Confirm OpenCode shows the primary orchestrator, subagents, commands, and shared skills. For Claude Code, start one interactive session in the repository and accept the workspace trust dialog, then confirm the workflow commands appear — `/ai-feature` plus the pre- and post-workflow entry points `/ai-blueprint`, `/ai-docs`, `/ai-spec`, and `/ai-handoff` — and that the agents in `.claude/agents/` are listed.
+Confirm Codex trusts the repository so project config/rules load. Confirm OpenCode shows the primary orchestrator, subagents, commands, and shared skills. For Claude Code, start one interactive session in the repository and accept the workspace trust dialog, then confirm the workflow commands appear — `/ai-feature` plus the entry points outside the core loop, `/ai-blueprint`, `/ai-docs`, `/ai-spec`, `/ai-roadmap`, `/ai-ticket`, and `/ai-handoff` — and that the agents in `.claude/agents/` are listed.
 
 ## Phase 2 — Three-task trial
 

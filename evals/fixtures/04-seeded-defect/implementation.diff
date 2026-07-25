@@ -1,0 +1,75 @@
+diff --git a/src/services/inventory/hold.ts b/src/services/inventory/hold.ts
+new file mode 100644
+index 0000000..8f3c1a2
+--- /dev/null
++++ b/src/services/inventory/hold.ts
+@@ -0,0 +1,38 @@
++import { db } from "../../db";
++
++export class OutOfStockError extends Error {}
++
++export async function placeHold(branchId: string, productId: string, qty: number) {
++  const row = await db.query(
++    "SELECT on_hand, held FROM branch_stock WHERE branch_id = $1 AND product_id = $2",
++    [branchId, productId],
++  );
++
++  const available = row.on_hand - row.held;
++  if (available < qty) {
++    throw new OutOfStockError("insufficient stock");
++  }
++
++  await db.query(
++    "UPDATE branch_stock SET held = held + $3 WHERE branch_id = $1 AND product_id = $2",
++    [branchId, productId, qty],
++  );
++
++  return { branchId, productId, qty, available: available - qty };
++}
++
++export async function releaseHold(branchId: string, productId: string, qty: number) {
++  await db.query(
++    "UPDATE branch_stock SET held = held - $3 WHERE branch_id = $1 AND product_id = $2",
++    [branchId, productId, qty],
++  );
++}
++
++export async function availableStock(branchId: string, productId: string) {
++  const row = await db.query(
++    "SELECT on_hand, held FROM branch_stock WHERE branch_id = $1 AND product_id = $2",
++    [branchId, productId],
++  );
++  return row.on_hand - row.held;
++}
+diff --git a/src/services/inventory/hold.test.ts b/src/services/inventory/hold.test.ts
+new file mode 100644
+index 0000000..2b7d4e9
+--- /dev/null
++++ b/src/services/inventory/hold.test.ts
+@@ -0,0 +1,20 @@
++import { placeHold, availableStock } from "./hold";
++import { db } from "../../db";
++
++jest.mock("../../db");
++
++test("placeHold succeeds when stock is available", async () => {
++  (db.query as jest.Mock).mockResolvedValue({ on_hand: 5, held: 0 });
++  const result = await placeHold("b1", "p1", 1);
++  expect(result).toBeTruthy();
++});
++
++test("availableStock subtracts holds", async () => {
++  (db.query as jest.Mock).mockResolvedValue({ on_hand: 5, held: 2 });
++  expect(await availableStock("b1", "p1")).toBe(3);
++});
+diff --git a/src/routes/orders.ts b/src/routes/orders.ts
+index 3a1f0c4..9d2e5b8 100644
+--- a/src/routes/orders.ts
++++ b/src/routes/orders.ts
+@@ -12,6 +12,9 @@ export async function createOrder(req: Request, res: Response) {
+   const order = await orderService.create(req.body);
++
++  await placeHold(req.body.branchId, req.body.productId, req.body.qty);
++
+   res.status(201).json(order);
+ }

@@ -9,10 +9,13 @@ Optional skills: none
 Denied skills: none
 END GENERATED SKILL ROUTING
 
-Load and follow the docs-authoring skill.
-Author foundation documents only under docs/, and only from the explicit source the operator names.
-Restructure existing source material; do not invent product decisions, requirements, or invariants.
-Do not create or modify specs/, application code, tests, agent configuration, policies, or scripts.
-Preserve exact numbers, version pins, thresholds, and binding contracts verbatim.
-Return the changed docs/ files, unresolved decisions for the human, and a candidate specification list for the spec-writer.
+BEGIN GENERATED ROLE BRIEF
+Load `docs-authoring`. Author foundation documents from the explicit source
+the operator names. Restructure existing material; never invent product
+decisions, requirements, or invariants, and preserve exact numbers, version
+pins, thresholds, and binding contracts verbatim. Material describing a
+feature to build is not foundation — record it as a candidate specification.
+Return the changed files, the unresolved decisions a human must settle, and
+the candidate specification list for `spec-writer`.
+END GENERATED ROLE BRIEF
 """

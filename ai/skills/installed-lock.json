@@ -6,7 +6,7 @@
       "path": ".agents/skills/blueprint-authoring",
       "source": "repository",
       "source_ref": null,
-      "sha256": "90bdf1edc56285ea91e9b1aeb39b793ed8f5df650b5cbf1ce556cbe080464ef8",
+      "sha256": "e51fb36d2eed554dd950dab1dc36d41bd70caf75a30ce7da550c4fe478f8f864",
       "trust": "repository"
     },
     {
@@ -14,7 +14,7 @@
       "path": ".agents/skills/correctness-review",
       "source": "repository",
       "source_ref": null,
-      "sha256": "ffefafdee6aa8c3eb497ecb655504e32b3ed094160c08870b54dafc5194abc49",
+      "sha256": "b8342e28d5b1ee331f7c31daf5a48da0e339c1afe3b5536fd855e55533e764f1",
       "trust": "repository"
     },
     {
@@ -22,7 +22,7 @@
       "path": ".agents/skills/docs-authoring",
       "source": "repository",
       "source_ref": null,
-      "sha256": "b2ade487442ab847f2150d7a05bb5240092e0cf231036fe1ac10cb27a99303cc",
+      "sha256": "d539c011681a25157ad21f13235a80cbad33b462519772bd0fd343b09e646e09",
       "trust": "repository"
     },
     {
@@ -30,7 +30,7 @@
       "path": ".agents/skills/failure-triage",
       "source": "repository",
       "source_ref": null,
-      "sha256": "bdbd3c8b2514c66849576c44405e457724f1db0022ec889e613bffdee1ac07b6",
+      "sha256": "e84b8431e9bc26fbb669c3727c57eb1e548f4feb0231d4db0c7897985bae0108",
       "trust": "repository"
     },
     {
@@ -38,7 +38,7 @@
       "path": ".agents/skills/feature-implementation",
       "source": "repository",
       "source_ref": null,
-      "sha256": "29c55925cc443786d229e557daa76c092490cf3807d1aee6ea4eaa649cea0077",
+      "sha256": "386a246fc7514f001fafe1b51ae09d7e86ce3ee25ec04c8dd67e0f4e60f470dd",
       "trust": "repository"
     },
     {
@@ -46,7 +46,7 @@
       "path": ".agents/skills/feature-specification",
       "source": "repository",
       "source_ref": null,
-      "sha256": "353afd7039abe4c5c089ebd6587cfa6f941615ad016635ec87fde39f1615e236",
+      "sha256": "894c0d2c440dd3c97ab1fdc25780a4d623f16a44f8c46ca79785da431f6de899",
       "trust": "repository"
     },
     {
@@ -54,7 +54,15 @@
       "path": ".agents/skills/release-handoff",
       "source": "repository",
       "source_ref": null,
-      "sha256": "3f520738aa47c0604308dc9d28386d3e5c669ed9bdeea2c09b8c32dbff928f37",
+      "sha256": "76f31a12fc2ccbfd0b12a63bf889cb226b880d3fdbb03a59266040b223b0d763",
+      "trust": "repository"
+    },
+    {
+      "name": "release-planning",
+      "path": ".agents/skills/release-planning",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "7cb9af7e344d89f0e6cb82b6c208a638d20a8322823cb2fa25b07fc242a65c45",
       "trust": "repository"
     },
     {
@@ -62,7 +70,7 @@
       "path": ".agents/skills/review-remediation",
       "source": "repository",
       "source_ref": null,
-      "sha256": "057856ed0341b7426aae9184dbbbaf56f87c53342b539377899a2bde9557a566",
+      "sha256": "3091f28e1696b5903939131c59c4fbfbde3c149972a35b43262d58554d68413c",
       "trust": "repository"
     },
     {
@@ -70,7 +78,7 @@
       "path": ".agents/skills/security-review",
       "source": "repository",
       "source_ref": null,
-      "sha256": "de93f35df4144d8089d68e259061e2a530b0a1937f68e04a2879780b24539186",
+      "sha256": "8a54cf3036009fee217ef6bcc044f5c056c71ac8990b265730b349f046f0113c",
       "trust": "repository"
     },
     {
@@ -78,7 +86,7 @@
       "path": ".agents/skills/skill-governance",
       "source": "repository",
       "source_ref": null,
-      "sha256": "672f7d1a68a79ec1f66c15e1b5e2bc3e7e1fb48dd9d666a1c13a0f8882c6344e",
+      "sha256": "99e714bb962119803e4599712fc034e9fa12ce207b218ed47ee890bb10477362",
       "trust": "repository"
     },
     {
@@ -90,11 +98,19 @@
       "trust": "repository"
     },
     {
+      "name": "ticket-authoring",
+      "path": ".agents/skills/ticket-authoring",
+      "source": "repository",
+      "source_ref": null,
+      "sha256": "e079e3c589f13ac2861f07bf68feb340e896c991d1cee3ec60c4283f59205902",
+      "trust": "repository"
+    },
+    {
       "name": "verification",
       "path": ".agents/skills/verification",
       "source": "repository",
       "source_ref": null,
-      "sha256": "ee717dc6cb54cb4b8640a6679f748b1439907f1f884b3507a7c937f6365c9632",
+      "sha256": "99ae1d91ce29b3d3e234cf45c0475b457259ca202200a3be3b8c238cdc61faf5",
       "trust": "repository"
     },
     {

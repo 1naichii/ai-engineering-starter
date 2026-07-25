@@ -1,0 +1,15 @@
++ ./scripts/ai/full-gate.sh
+format-check: PASS
+lint: PASS
+typecheck: PASS
+test-unit: PASS (16 passed, 0 failed)
+test-integration: SKIP (no command configured)
+test-contract: SKIP (no command configured)
+test-e2e: SKIP (no command configured)
+security-scan: PASS
+build: PASS
+Skill lock, assignments, and adapter coverage: PASS
+SCOPE GUARD: PASS
+diff-policy-check: PASS
+verify-test-integrity: PASS
+FULL GATE: PASS

@@ -10,9 +10,10 @@ metadata:
 
 ## Inputs
 
-- Product request and evidence
-- `docs/PRODUCT.md`
+- Product request and evidence, or a triaged ticket under `tickets/triaged/`
+- `docs/PRODUCT.md`, and `docs/DESIGN.md` when the change is user-visible
 - Relevant domain, invariant, security, and ownership documents
+- `ai/releases/roadmap.json` for the target version
 - `specs/TEMPLATE.md`
 
 ## Procedure
@@ -21,10 +22,12 @@ metadata:
 2. Identify users, journeys, functional requirements, and affected invariants.
 3. Define contracts, state transitions, data impact, and compatibility.
 4. Enumerate failure, concurrency, retry, cancellation, and abuse cases.
-5. Write testable acceptance criteria.
-6. Define observability, staged rollout, stop conditions, and rollback.
-7. Classify risk using `docs/AI_RISK_POLICY.md`.
-8. List unresolved decisions explicitly.
+5. For a user-visible change, state the UI/UX impact against `docs/DESIGN.md`: surfaces, every state the view must render, copy, accessibility requirements, and tokens. A deviation from that document is an unresolved decision until a human approves it; "not user-visible" is stated explicitly rather than left out.
+6. Write testable acceptance criteria.
+7. Define observability, staged rollout, stop conditions, and rollback.
+8. Classify risk using `guide/AI_RISK_POLICY.md`.
+9. Name the target version from `ai/releases/roadmap.json`; it must exist there before the specification becomes `SPEC_READY`.
+10. List unresolved decisions explicitly.
 
 ## Stop conditions
 

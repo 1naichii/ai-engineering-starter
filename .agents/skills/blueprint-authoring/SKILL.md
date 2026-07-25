@@ -36,7 +36,7 @@ Follow the multi-file convention documented in `blueprint/README.md`:
 ## Procedure
 
 1. If starting fresh, scaffold from the template files under `blueprint/`, filling bracketed placeholders. If refining, read the existing blueprint in full first.
-2. Capture, in the right section files: pitch, mental model, feature scope (MVP / stretch / later / out of scope), tech stack, architecture, data model, technical deep dives, access control, folder structure, roadmap, notable challenges, and positioning.
+2. Capture, in the right section files: pitch, mental model, feature scope (MVP / stretch / later / out of scope), tech stack, architecture, data model, technical deep dives, access control, folder structure, roadmap, notable challenges, positioning, and — for anything with a user interface — UX and design intent in §16.
 3. Keep the `README.md` index, reading order, and file-list table in sync with the files that actually exist.
 4. Record every unresolved product or technical decision explicitly as an open question rather than inventing an answer. Tentative choices must be labelled tentative.
 5. When tidying, preserve exact numbers, version pins, thresholds, and binding contracts the source already states; do not paraphrase a precise value.

@@ -4,17 +4,22 @@ Starter repository for specification-driven software delivery with independent a
 
 ## What this repository provides
 
-- One portable instruction layer: `AGENTS.md`, `blueprint/`, `docs/`, `specs/`, and `.agents/skills/`.
+- One portable instruction layer: `AGENTS.md`, `blueprint/`, `docs/`, `specs/`, `tickets/`, `.agents/skills/`, and one authored brief per role in `.agents/roles/`.
+- A clean split between the two kinds of documentation: `docs/` is what the product is; `guide/` is how the workflow operates. Replacing the starter's `docs/` with your own leaves the manual intact.
+- A generated context layer: `CLAUDE.md` is rendered from `AGENTS.md` plus `.claude/context-appendix.md`, and every role brief is rendered into all three adapter trees. `validate-skill-routing.sh` fails on drift in any of them.
+- An eval suite under `evals/` that measures whether a change to the instruction layer preserved agent behavior, with `evals/context-report.sh` for the token-cost side of the same question.
 - Native Codex adapters under `.codex/`.
 - Native OpenCode adapters under `.opencode/` and `opencode.json`.
 - Native Claude Code adapters under `.claude/`.
 - A stateful run ledger under `ai/runs/`.
-- JSON Schemas for plans, reviews, remediation, verification, and run manifests.
+- A machine-checked product version registry under `ai/releases/`: every run is bound to a `1.x.x` target version, and `CANARY` and `RELEASED` are refused unless that version is actually allowed to advance.
+- A defect ledger under `tickets/`, bound to the same versions through `fix_version`, with its own role so a run cannot open or close its own defects.
+- JSON Schemas for plans, reviews, remediation, verification, run manifests, the roadmap, and ticket headers.
 - Stack-neutral quality-gate wrappers under `scripts/ai/` and `scripts/ci/`.
 - Worktree isolation and native/cross-provider runner examples.
 - A staged skill supply chain with deterministic scanning, a read-only `skill-governor`, human approval, and generated role mappings.
-- A full lifecycle of provider-native roles: `blueprint-author`, `docs-author`, `spec-writer`, `architect`, `implementer`, two adversarial reviewers, `fixer`, `verifier`, and `release-facilitator`.
-- Edit-scope enforcement: a scope guard hard-locks implementation out of `specs/`, `blueprint/`, and `docs/`, and staging, committing, and merging prompt for a human in every provider.
+- A full lifecycle of provider-native roles: `blueprint-author`, `docs-author`, `spec-writer`, `architect`, `implementer`, two adversarial reviewers, `fixer`, `verifier`, `release-facilitator`, plus `release-planner` and `ticket-writer` alongside the loop.
+- Edit-scope enforcement: a scope guard hard-locks implementation out of `specs/`, `blueprint/`, and `tickets/` and warns on `docs/` and `guide/`, and staging, committing, and merging prompt for a human in every provider.
 
 ## Workflow
 
@@ -24,8 +29,16 @@ The lifecycle has three phases: a foundation authored before any code, the core 
 flowchart TD
     subgraph FOUND["Foundation · pre-workflow"]
         direction LR
-        BP["blueprint-author<br/>blueprint/"] --> DOC["docs-author<br/>docs/"] --> SPEC["spec-writer<br/>specs/active/"]
+        BP["blueprint-author<br/>blueprint/"] --> DOC["docs-author<br/>docs/ · DESIGN.md"] --> SPEC["spec-writer<br/>specs/active/"]
     end
+
+    subgraph REG["Registries · alongside the loop"]
+        direction LR
+        TIC["ticket-writer<br/>tickets/"] --> PLAN["release-planner<br/>ai/releases/roadmap.json"]
+    end
+
+    TIC -.->|"defect-in-spec"| SPEC
+    PLAN -.->|"target_version"| READY
 
     SPEC --> READY{{"human approval · SPEC_READY"}}
 
@@ -44,7 +57,7 @@ flowchart TD
 
     subgraph HAND["Handoff · post-workflow, human-decided"]
         RFH --> HO["release-facilitator · /ai-handoff briefing"]
-        HO -->|GO| MERGE["human merge"] --> ARCHV["archive spec · active → completed"] --> PROD["staging / canary → production telemetry"]
+        HO -->|GO| MERGE["human merge"] --> ARCHV["archive spec · active → completed"] --> PROD["CANARY → RELEASED<br/>gated on the target version"]
         HO -->|"NO-GO · rework"| RW["NEEDS_HUMAN_DECISION<br/>SPEC_READY · PLAN_READY · IMPLEMENTING · REMEDIATING · VERIFYING"]
         HO -->|"NO-GO · abandon"| FAIL["FAILED · terminal"]
     end
@@ -56,7 +69,7 @@ The two reviewers run in independent contexts and never see the implementer's pr
 
 This follows the useful controls from Bun's rewrite: explicit shared guidance, small trials before scaling, one implementer, two adversarial reviewers, a fixer, isolated worktrees, deterministic validation, and process changes when repeated agent mistakes appear.
 
-The foundation is a precondition, not a core-loop stage. `blueprint-author` drafts the exploratory `blueprint/` while open questions are still open; `docs-author` transcribes the approved blueprint into the durable `docs/` foundation without inventing product decisions; `spec-writer` turns a buildable feature into a `specs/` contract. Agents never merge, push, or deploy; the runner stops at `READY_FOR_HUMAN`, and the `release-facilitator` only assists the human through merge, spec archival, and the NO-GO / rework routing.
+The foundation is a precondition, not a core-loop stage. `blueprint-author` drafts the exploratory `blueprint/` while open questions are still open; `docs-author` transcribes the approved blueprint into the durable `docs/` foundation — including `docs/DESIGN.md`, the UI/UX contract a specification's `UI/UX impact` section is checked against — without inventing product decisions; `spec-writer` turns a buildable feature into a `specs/` contract. `release-planner` and `ticket-writer` run alongside the loop rather than inside it: one owns which versions exist, the other owns what is known to be broken, and neither can perform the other's job. Agents never merge, push, or deploy; the runner stops at `READY_FOR_HUMAN`, and the `release-facilitator` only assists the human through merge, spec archival, and the NO-GO / rework routing.
 
 ### Pre- and post-workflow entry points
 
@@ -67,6 +80,8 @@ Each stage outside the core loop is invoked with its own native command for the 
 | Blueprint draft | `blueprint-author` | `/ai-blueprint <idea or source>` | `/blueprint <idea or source>` | Instruct the root thread to use the `blueprint_author` agent |
 | Docs foundation | `docs-author` | `/ai-docs <blueprint path>` | `/docs <blueprint path>` | Instruct the root thread to use the `docs_author` agent |
 | Feature spec | `spec-writer` | `/ai-spec <spec-path>` | `/spec <spec-path>` | Instruct the root thread to use the `spec_writer` agent |
+| Version roadmap | `release-planner` | `/ai-roadmap <version or work>` | `/roadmap <version or work>` | Instruct the root thread to use the `release_planner` agent |
+| Defect ticket | `ticket-writer` | `/ai-ticket <what is wrong>` | `/ticket <what is wrong>` | Instruct the root thread to use the `ticket_writer` agent |
 | Release handoff | `release-facilitator` | `/ai-handoff <run dir or spec>` | `/handoff <run dir or spec>` | Instruct the root thread to use the `release_facilitator` agent |
 
 The pre-workflow agents edit only their own directory (`blueprint/`, `docs/`, `specs/`). The post-workflow `release-facilitator` runs at `READY_FOR_HUMAN`: it briefs the human with a go/no-go report and, only after a confirmed merge, runs the safe finalization scripts (archive the spec to `specs/completed/`, record run state, clean up the worktree). It never merges, pushes, or deploys. All are outside the single-specification loop the `orchestrator` coordinates.
@@ -95,7 +110,7 @@ The core loop itself runs through `/ai-feature` (the full orchestrated flow) or 
    Claude Code: /ai-feature specs/active/SPEC-001.md
    ```
 
-7. Run three controlled trial tasks before increasing concurrency; see `docs/ADOPTION_GUIDE.md`.
+7. Run three controlled trial tasks before increasing concurrency; see `guide/ADOPTION_GUIDE.md`.
 
 ## Required local tools
 
@@ -175,7 +190,7 @@ After reviewing the scan and proposal:
 ./scripts/ai/approve-skill-routing.sh <install-id> <human-approver>
 ```
 
-The approval command verifies the proposal hash, promotes the skill, updates `ai/skills/assignments.json`, regenerates Codex/OpenCode routing blocks, refreshes `installed-lock.json`, and validates drift. See `docs/SKILL_GOVERNANCE.md`.
+The approval command verifies the proposal hash, promotes the skill, updates `ai/skills/assignments.json`, regenerates Codex/OpenCode routing blocks, refreshes `installed-lock.json`, and validates drift. See `guide/SKILL_GOVERNANCE.md`.
 
 ## Safety model
 
@@ -184,14 +199,34 @@ The approval command verifies the proposal hash, promotes the skill, updates `ai
 - One write-capable agent owns a worktree at a time.
 - Dangerous Git commands are denied through Codex rules and OpenCode permissions.
 - Staging, committing, and merging (`git add`, `git commit`, `git merge`) prompt for a human in every provider; they are not agent actions.
-- `scope-guard.sh` runs in both gates and fails on any implementation change to `specs/` or `blueprint/` (owned by other roles) and warns on `docs/`; per-agent permissions add defense in depth.
+- `scope-guard.sh` runs in both gates and fails on any implementation change to `specs/`, `blueprint/`, or `tickets/` (owned by other roles) and warns on `docs/` and `guide/`; per-agent permissions add defense in depth.
 - The `release-facilitator` assists the human tail without performing it: it never merges, pushes, or deploys, and its only mutation is archiving the spec through `complete-spec.sh` after a confirmed merge.
 - Quality gates inspect only the current diff against `AI_BASE_REF`.
 - Risk R3 and R4 work requires human gates; R4 execution remains human-controlled.
 
 ## Repository map
 
-See `docs/REPOSITORY_MAP.md` for every file and its purpose. See `docs/USAGE.md` for end-to-end examples, `docs/AI_WORKFLOW.md` for the state machine, and `docs/AUDIT_REPORT.md` for the current maturity verdict and residual adoption work.
+See `guide/REPOSITORY_MAP.md` for every file and its purpose, and `guide/README.md` for the guide index. See `guide/USAGE.md` for end-to-end examples, `guide/AI_WORKFLOW.md` for the state machine, and `guide/AUDIT_REPORT.md` for the current maturity verdict and residual adoption work.
+
+## Changing the instruction layer
+
+Edit the source, never the generated copy:
+
+| To change | Edit | Then |
+|---|---|---|
+| Repository context for every runtime | `AGENTS.md` | re-run the configurator |
+| Claude-only behavior | `.claude/context-appendix.md` | re-run the configurator |
+| What a role does | `.agents/roles/<role>.md` | re-run the configurator |
+| A procedure or its review criteria | `.agents/skills/<name>/` | `sync-lock`, then the configurator |
+
+`CLAUDE.md` and every adapter body are generated. Editing them directly fails
+`validate-skill-routing.sh`, which is the point — the same instruction used to be
+written by hand three times, and the copies had already drifted.
+
+Measure before and after: `evals/` for behavior, `evals/context-report.sh`
+for cost. A smaller number is only an improvement if the eval scores hold, and
+any instruction you add back must trace to a measured gap in that suite. The
+recorded baseline is `evals/results/2026-07-25-baseline.md`.
 
 ## Sources and design basis
 

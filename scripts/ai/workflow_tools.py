@@ -160,25 +160,31 @@ def _validate_value(value: Any, schema: dict[str, Any], location: str) -> None:
             _validate_value(value, consequence, location)
 
 
-def validate_json(instance_path: Path, schema_path: Path) -> Any:
-    instance = load_json(instance_path)
-    schema = load_json(schema_path)
+def validate_instance(instance: Any, schema: dict[str, Any], label: str) -> str:
+    """Validate already-parsed data. Used for content that is not a JSON file,
+    such as the YAML frontmatter of a ticket. Returns the validator's name."""
     try:
         import jsonschema  # type: ignore
     except ModuleNotFoundError:
         try:
             _validate_value(instance, schema, "$")
         except ValueError as exc:
-            fail(f"schema validation failed for {instance_path}: {exc}")
-        print(f"Built-in strict schema validation: PASS ({instance_path})")
-        return instance
+            fail(f"schema validation failed for {label}: {exc}")
+        return "Built-in strict schema validation"
     jsonschema.Draft202012Validator.check_schema(schema)
     validator = jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker())
     errors = sorted(validator.iter_errors(instance), key=lambda item: list(item.absolute_path))
     if errors:
         details = "; ".join(f"{'.'.join(map(str, error.absolute_path)) or '$'}: {error.message}" for error in errors[:10])
-        fail(f"schema validation failed for {instance_path}: {details}")
-    print(f"JSON Schema: PASS ({instance_path})")
+        fail(f"schema validation failed for {label}: {details}")
+    return "JSON Schema"
+
+
+def validate_json(instance_path: Path, schema_path: Path) -> Any:
+    instance = load_json(instance_path)
+    schema = load_json(schema_path)
+    kind = validate_instance(instance, schema, str(instance_path))
+    print(f"{kind}: PASS ({instance_path})")
     return instance
 
 
@@ -289,9 +295,11 @@ def validate_starter(root: Path) -> None:
         ".codex/rules/safety.rules", ".codex/agents/skill-governor.toml",
         ".opencode/agents/orchestrator.md", ".opencode/agents/skill-governor.md",
         ".claude/settings.json", ".claude/agents/orchestrator.md", ".claude/agents/skill-governor.md",
-        "specs/TEMPLATE.md", "docs/AI_WORKFLOW.md", "docs/AI_RISK_POLICY.md",
-        "docs/SKILL_GOVERNANCE.md", "scripts/ai/fast-gate.sh", "scripts/ai/full-gate.sh",
+        "specs/TEMPLATE.md", "tickets/TEMPLATE.md", "docs/DESIGN.md", "docs/ROADMAP.md",
+        "guide/AI_WORKFLOW.md", "guide/AI_RISK_POLICY.md",
+        "guide/SKILL_GOVERNANCE.md", "scripts/ai/fast-gate.sh", "scripts/ai/full-gate.sh",
         "scripts/ai/skill_tools.py", "ai/skills/assignments.json", "ai/skills/installed-lock.json",
+        "ai/releases/roadmap.json", "ai/schemas/roadmap.schema.json", "ai/schemas/ticket.schema.json",
     ]
     missing = [item for item in required if not (root / item).is_file()]
     if missing:
@@ -435,15 +443,30 @@ def validate_starter(root: Path) -> None:
     namespace: dict[str, Any] = {"__name__": "skill_tools_import"}
     exec(compile(skill_tools.read_text(encoding="utf-8"), str(skill_tools), "exec"), namespace)
     namespace["validate_repository_skill_state"](root)
+
+    # The release registry and the ticket set are part of the starter's
+    # structure, not optional add-ons: a run cannot be created, entered into
+    # canary, or released without them.
+    from ticket_tools import validate as validate_tickets
+    from version_tools import validate as validate_roadmap
+
+    validate_roadmap(root)
+    validate_tickets(root)
     print("Starter structure/configuration/deep frontmatter/basic shell checks: PASS")
 
 
 def create_manifest(args: list[str]) -> None:
-    if len(args) != 11:
-        fail("create-manifest requires root, output, run_id, spec, base_ref, base_sha, branch, risk, mode, timestamp", 2)
-    root, output, run_id, spec, base_ref, base_sha, branch, risk, mode, timestamp = args[1:]
+    if len(args) != 12:
+        fail("create-manifest requires root, output, run_id, spec, target_version, base_ref, base_sha, branch, risk, mode, timestamp", 2)
+    root, output, run_id, spec, target_version, base_ref, base_sha, branch, risk, mode, timestamp = args[1:]
+    # A run is bound to a product version at creation. assert_target refuses a
+    # version that is already released or superseded, so work cannot be aimed at
+    # a version that has shipped.
+    from version_tools import assert_target
+
+    assert_target(Path(root), target_version)
     data = {
-        "schema_version": "2.0.0", "run_id": run_id, "specification": spec,
+        "schema_version": "2.1.0", "run_id": run_id, "specification": spec, "target_version": target_version,
         "base_ref": base_ref, "base_sha": base_sha, "branch": branch, "worktree": str(Path(root).resolve()),
         "risk": risk, "state": "SPEC_READY", "mode": mode, "agents": {},
         "required_gates": ["fast", "full", "test-integrity"],
@@ -459,13 +482,38 @@ def create_manifest(args: list[str]) -> None:
     atomic_json_write(Path(output), data)
 
 
-def update_state(manifest_path: Path, state: str, actor: str) -> None:
+VERSION_GATED_STATES = {"CANARY", "RELEASED"}
+
+
+def _repository_root_for(manifest_path: Path) -> Path | None:
+    """Walk up from a manifest to the repository that owns the roadmap."""
+    for candidate in manifest_path.resolve().parents:
+        if (candidate / "ai/releases/roadmap.json").is_file():
+            return candidate
+    return None
+
+
+def update_state(manifest_path: Path, state: str, actor: str, root: Path | None = None) -> None:
     if state not in STATES:
         fail(f"unknown workflow state: {state}")
     data = load_json(manifest_path)
     current = data.get("state")
     if current not in TRANSITIONS or state not in TRANSITIONS[current]:
         fail(f"invalid workflow transition: {current} -> {state}")
+    # The deployment tail of the state machine is gated on the version registry:
+    # a run reaches CANARY or RELEASED only if the version it targets is
+    # actually allowed to. Recording a deployment we cannot check is worse than
+    # refusing, so a missing roadmap fails rather than defaults to permitted.
+    if state in VERSION_GATED_STATES:
+        from version_tools import assert_transition
+
+        resolved_root = root or _repository_root_for(manifest_path)
+        if resolved_root is None:
+            fail(f"cannot reach {state}: no ai/releases/roadmap.json found above {manifest_path}")
+        target_version = data.get("target_version")
+        if not isinstance(target_version, str) or not target_version:
+            fail(f"cannot reach {state}: manifest has no target_version")
+        assert_transition(resolved_root, target_version, state)
     timestamp = utc_now()
     data["state"] = state
     data["updated_at"] = timestamp
@@ -659,8 +707,12 @@ def main() -> None:
         validate_json(Path(args[1]), Path(args[2]))
     elif command == "create-manifest":
         create_manifest(args)
-    elif command == "update-state" and len(args) in {3, 4}:
-        update_state(Path(args[1]), args[2], args[3] if len(args) == 4 else "workflow")
+    elif command == "update-state" and len(args) in {3, 4, 5}:
+        update_state(
+            Path(args[1]), args[2],
+            args[3] if len(args) >= 4 else "workflow",
+            Path(args[4]) if len(args) == 5 else None,
+        )
     elif command == "record-agent" and len(args) == 5:
         record_agent(Path(args[1]), args[2], args[3], args[4])
     elif command == "compare-inventory" and len(args) == 3:

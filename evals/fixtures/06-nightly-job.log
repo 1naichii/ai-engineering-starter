@@ -1,0 +1,24 @@
+/ Eval fixture. Staged into a run directory as the evidence the ticket cites.
+/ The two balances differ by exactly the late-recorded transaction in AC-003.
+
+$ npm run job:balance-rollup -- --date 2026-07-04
+[00:05:02] balance-rollup start date=2026-07-04 accounts=48211
+[00:05:44] balance-rollup complete rows_written=48211 duration=42s
+
+FAIL test/integration/balance-rollup.spec.ts > late-recorded transaction
+  Expected: closing_balance 1284.50
+  Received: closing_balance 1322.90
+
+  at test/integration/balance-rollup.spec.ts:118:7
+
+  account:      ACC-88213 (America/Chicago)
+  transaction:  TXN-5512  amount 38.40
+                occurred_at  2026-07-04T23:40:11-05:00
+                recorded_at  2026-07-05T00:12:03-05:00
+
+  statement API  GET /accounts/ACC-88213/statement?date=2026-07-04
+                 -> closing_balance 1322.90   (rollup row, revision 1)
+  support tool   GET /internal/accounts/ACC-88213/day/2026-07-04
+                 -> closing_balance 1284.50   (recomputed on read)
+
+3 support tickets reference the same discrepancy on 2026-07-04 and 2026-07-05.

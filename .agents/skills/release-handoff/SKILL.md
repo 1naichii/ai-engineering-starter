@@ -19,7 +19,8 @@ them.
 - The run directory `ai/runs/<run_id>/` and its `manifest.json`.
 - `verification.json`, the reviews, `remediation` (if any), `final.diff`, and the gate logs in that run directory.
 - The active specification under `specs/active/`.
-- The Definition of done in `AGENTS.md`.
+- The Definition of done rubric at `.agents/skills/verification/rubric-definition-of-done.md`.
+- `ai/releases/roadmap.json` for the run's `target_version`: its status, canary cohort, thresholds, and stop conditions.
 
 ## Procedure
 
@@ -32,7 +33,7 @@ them.
 
 ### 2. On NO-GO — route back, do not finalize
 
-If the verdict is NO-GO or the human rejects the change, do not merge, archive, or clean up. Classify the reason, recommend where the work must return, and record the outcome only on the human's explicit decision with `./scripts/ai/update-run-state.sh`:
+If the verdict is NO-GO or the human rejects the change, do not merge, archive, or clean up. Every finding that is deferred rather than fixed, and every defect the briefing surfaced, is filed as a ticket through `ticket-writer` before the run leaves `READY_FOR_HUMAN` — a deferred finding that exists only in a run directory is lost the moment the run is cleaned up. Then classify the reason, recommend where the work must return, and record the outcome only on the human's explicit decision with `./scripts/ai/update-run-state.sh`:
 
 - Abandon the change entirely: record `FAILED` (terminal). No further stage runs.
 - Rework: record `NEEDS_HUMAN_DECISION`, then hand back the earliest stage whose artifact must change and its re-entry command. Do not archive the spec or remove the worktree; the same worktree is reused for the rework.
@@ -53,9 +54,10 @@ Leave the run at `NEEDS_HUMAN_DECISION` with the recommended return stage named;
 
 ### 4. Safe finalization (only after confirmed merge)
 
-6. Record state with `./scripts/ai/update-run-state.sh <manifest> MERGED release-facilitator` (and `CANARY`/`RELEASED` only as the human advances the deployment).
+6. Record state with `./scripts/ai/update-run-state.sh <manifest> MERGED release-facilitator` (and `CANARY`/`RELEASED` only as the human advances the deployment). Those two transitions are gated on the run's `target_version` in `ai/releases/roadmap.json`; if the gate refuses, report the refusal — do not work around it.
 7. Archive the spec with `./scripts/ai/complete-spec.sh <specs/active/SPEC.md> <manifest>`; it refuses unless the run is MERGED or later.
 8. Clean up the worktree with `./scripts/ai/cleanup-worktree.sh <path>`; it refuses a dirty worktree.
+9. Keep the roadmap and the ledger in step: when the human advances the deployment, the matching version status is recorded by `release-planner` through `version_tools.py set-status`. A run at `RELEASED` whose version is still `in_progress` is a reporting failure, not a detail.
 
 ## Stop conditions
 

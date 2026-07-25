@@ -7,7 +7,8 @@
 - Product owner: [Name]
 - Engineering owner: [Name]
 - Created: YYYY-MM-DD
-- Target release: [Date/version]
+- Target version: [1.x.y — must already exist in `ai/releases/roadmap.json`]
+- Related tickets: [`tickets/triaged/TICKET-xxx.md`, or none]
 - Related issues: [Links/IDs]
 
 ## Goal
@@ -51,6 +52,20 @@ A specification cannot become `SPEC_READY` while a material decision remains unr
 ## Affected invariants
 
 - `INV-...`
+
+## UI/UX impact
+
+Delete this section only when the change is not user-visible. "No UI change" is
+itself an answer and must be stated, not left implied.
+
+- Surfaces touched: [Screens/views/components from `docs/DESIGN.md`]
+- States covered: [Empty, loading, partial, error, success — name each one this change must render]
+- Copy: [New or changed user-visible text, and the tone rule it follows]
+- Accessibility: [Keyboard path, focus movement, labels, contrast — stated so a test can check it]
+- Design tokens: [Tokens used; a raw value where a token exists is a defect]
+- Deviations from `docs/DESIGN.md`: [None, or the deviation and the human who approved it]
+
+An unapproved deviation is an unresolved decision, not an implementation detail.
 
 ## API/event contract
 

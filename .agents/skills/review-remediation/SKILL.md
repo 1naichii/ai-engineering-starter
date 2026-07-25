@@ -30,7 +30,7 @@ For rejected findings, preserve the original text and provide concrete source/te
 
 Do not weaken tests, alter the spec, hide disagreements, close without evidence, broaden refactoring, or substitute comments for a fix.
 
-Do not edit the foundation owned by other roles: never change files under `specs/` or `blueprint/`, and change `docs/` only when the specification names a docs deliverable and a human approves. The scope guard fails the gate on `specs/` or `blueprint/` changes and warns on `docs/` changes. Staging, committing, and merging are human decisions; leave work as a reviewable diff.
+Do not edit the foundation owned by other roles: never change files under `specs/`, `blueprint/`, or `tickets/`, and change `docs/` only when the specification names a docs deliverable and a human approves. The scope guard fails the gate on `specs/`, `blueprint/`, or `tickets/` changes and warns on `docs/` and `guide/` changes. A finding you are not fixing is recorded as a ticket by `ticket-writer`, not left in the run directory. Staging, committing, and merging are human decisions; leave work as a reviewable diff.
 
 ## Output
 

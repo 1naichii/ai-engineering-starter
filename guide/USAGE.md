@@ -6,11 +6,29 @@ Before the core loop, establish the foundation once: draft the project `blueprin
 
 Author the spec from `specs/TEMPLATE.md` — write `specs/draft/SPEC-001-feature-name.md` directly, or run the spec command for your runtime (the `spec-writer` role). Resolve every material decision, assign risk, and obtain human approval. Move it to `specs/active/` only when it satisfies the `SPEC_READY` gate.
 
+## 1b. Plan the version it ships in
+
+Every run is bound to a product version. Add the version before the run, or the
+run has nowhere to land:
+
+```bash
+python3 scripts/ai/version_tools.py add-version . 1.1.0 "Inventory holds" "SPEC-001 is SPEC_READY"
+python3 scripts/ai/version_tools.py link . 1.1.0 specs/active/SPEC-001-feature-name.md
+./scripts/ai/validate-roadmap.sh
+```
+
+Or run the roadmap command for your runtime (`/ai-roadmap`, `/roadmap`, or the
+Codex `release_planner` agent) and let it propose the grouping. `docs/ROADMAP.md`
+is regenerated on every change; never edit it by hand.
+
 ## 2. Create a run
 
 ```bash
-./scripts/ai/create-run.sh specs/active/SPEC-001-feature-name.md R2 codex
+./scripts/ai/create-run.sh specs/active/SPEC-001-feature-name.md R2 codex 1.1.0
 ```
+
+The version argument is optional and defaults to the lowest version still open.
+A version that is already released or superseded is refused.
 
 The command prints the run directory. Set it for later commands:
 
@@ -66,7 +84,7 @@ Then run:
 /ai-feature specs/active/SPEC-001-feature-name.md
 ```
 
-The main thread runs as the `orchestrator` agent and delegates to the subagents in `.claude/agents/`. Workflow commands are prefixed `ai-` so they never shadow Claude Code's bundled `/review` and `/security-review` skills: `/ai-feature`, `/ai-plan`, `/ai-review`, `/ai-fix`, `/ai-verify`, `/ai-triage`, `/ai-skill-audit`.
+The main thread runs as the `orchestrator` agent and delegates to the subagents in `.claude/agents/`. Workflow commands are prefixed `ai-` so they never shadow Claude Code's bundled `/review` and `/security-review` skills: `/ai-feature`, `/ai-plan`, `/ai-review`, `/ai-fix`, `/ai-verify`, `/ai-triage`, `/ai-skill-audit`, and the entry points outside the core loop `/ai-blueprint`, `/ai-docs`, `/ai-spec`, `/ai-roadmap`, `/ai-ticket`, `/ai-handoff`.
 
 Accept the workspace trust dialog on first interactive use. Until then Claude Code ignores the `permissions.allow` entries in `.claude/settings.json` and the agents cannot run the gate scripts themselves. Deny rules apply with or without trust.
 
@@ -136,7 +154,7 @@ Inspect the reported scan and proposal. Then explicitly approve:
 ./scripts/ai/approve-skill-routing.sh <install-id> <approver>
 ```
 
-See `docs/SKILL_GOVERNANCE.md`. Do not use direct skills.sh installation in the live repository.
+See `guide/SKILL_GOVERNANCE.md`. Do not use direct skills.sh installation in the live repository.
 
 ## 10. Manual quality gates
 
@@ -160,6 +178,42 @@ After you merge, record the state, archive the spec, and clean up. The handoff a
 ```
 
 `complete-spec.sh` moves the spec from `specs/active/` to `specs/completed/` with `git mv`, and refuses unless the run manifest is `MERGED` or later. `cleanup-worktree.sh` refuses paths outside `AI_WORKTREE_ROOT` and refuses dirty worktrees. Merge, push, canary, and release remain human actions; no agent performs them.
+
+## 11b. Advance the version
+
+`MERGED` is not `RELEASED`. Advancing the run and advancing the version are two
+records, and both are checked:
+
+```bash
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json CANARY you
+python3 scripts/ai/version_tools.py set-status . 1.1.0 canary you
+# after the canary thresholds hold and no stop condition triggered
+./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json RELEASED you
+python3 scripts/ai/version_tools.py set-status . 1.1.0 released you
+```
+
+The run transition is refused if the version is not eligible — not in progress,
+or with no canary cohort and stop conditions defined. Fix the roadmap; do not
+work around the refusal.
+
+## 11c. File what is still wrong
+
+Findings deferred at handoff, defects found in canary, and contradictions found
+in a specification are recorded as tickets, not left in a run directory that
+cleanup will remove:
+
+```bash
+./scripts/ai/create-ticket.sh high "Hold expires while the order is confirming" bug 1.1.0 run/<run-id> src/holds you
+```
+
+Or use the ticket command for your runtime (`/ai-ticket`, `/ticket`, or the Codex
+`ticket_writer` agent). Triage assigns `fix_version` and an owner; a critical or
+high ticket without one is a release stop condition. When a defect turns out to
+need a product decision, promote it:
+
+```bash
+./scripts/ai/promote-ticket.sh tickets/triaged/TICKET-004-hold-expiry.md specs/draft/SPEC-009-hold-expiry.md
+```
 
 ## 12. If you do not approve (NO-GO)
 

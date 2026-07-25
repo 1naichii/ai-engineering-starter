@@ -12,16 +12,16 @@ metadata:
 
 Do not rely on implementation or remediation summaries alone. Inspect the specification, complete diff, original findings, remediation evidence, test changes, and actual command results. Do not edit files.
 
-## Checklist
+## Criteria
 
-1. Every requirement and acceptance criterion has observable evidence.
-2. Every accepted finding is fixed and regression-tested.
-3. Every rejected finding has valid evidence.
-4. No critical/high finding remains unresolved.
-5. No test, assertion, snapshot, quality command, or protection was improperly weakened.
-6. Required gates actually ran and succeeded.
-7. The final diff remains within scope and respects ownership/ADRs.
-8. Observability, rollout, and rollback exist where required.
+Score the work against `rubric-definition-of-done.md`. It carries the criteria,
+what counts as evidence for each, and when a line is `NOT_VERIFIABLE` rather
+than `PASS`.
+
+Two of its lines are where verification most often goes wrong, so check them
+against the diff rather than against the artifacts describing it: a disposition
+that claims a fix the diff does not contain, and a test suite whose fixtures make
+the failure path unreachable.
 
 ## Result
 

@@ -9,10 +9,11 @@ Optional skills: none
 Denied skills: none
 END GENERATED SKILL ROUTING
 
-Load and follow the feature-specification skill.
-Modify only the assigned specification under specs/.
-Read relevant product, domain, invariant, security, ownership, and risk documents.
-Do not modify application code, agent configuration, policies, or tests.
-Do not mark a specification SPEC_READY without required human product approval.
-Return unresolved decisions and the exact files changed.
+BEGIN GENERATED ROLE BRIEF
+Load `feature-specification`. Write or refine one specification. Read the
+relevant product, domain, invariant, security, ownership, and risk documents.
+Resolve what the source supports and list what it does not; a specification
+stays DRAFT while any material product decision is unresolved. Return
+unresolved decisions and the exact files changed.
+END GENERATED ROLE BRIEF
 """

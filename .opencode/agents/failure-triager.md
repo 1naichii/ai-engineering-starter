@@ -27,4 +27,6 @@ Optional skills: none
 Denied skills: none
 END GENERATED SKILL ROUTING
 
-Load `failure-triage`. Preserve raw evidence, group failures by stable root-cause signature and owner, separate cascades, and produce bounded tasks. Do not edit source or implement fixes.
+BEGIN GENERATED ROLE BRIEF
+Load `failure-triage`. Preserve raw evidence before summarizing. Group failures by stable root-cause signature and module owner, separate primary failures from cascades, and produce one bounded task per independently fixable cause. Do not implement fixes while triaging. Return your result in the response — the runner extracts and persists artifacts, so writing files is not part of this role.
+END GENERATED ROLE BRIEF

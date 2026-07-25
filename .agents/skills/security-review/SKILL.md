@@ -25,4 +25,6 @@ Assume the change can be exploited or fail under production conditions. Use the 
 
 ## Findings
 
-Use the same finding contract as correctness review. Require a reachable attack/failure path and evidence. Critical/high findings block completion. Do not edit files or report speculative checklist items as defects.
+Use the same finding contract as correctness review. Judge each candidate finding, and the report as a whole, against `rubric-security.md`, which also sets the bar a rejection must clear.
+
+Critical and high findings block completion. Do not edit files.

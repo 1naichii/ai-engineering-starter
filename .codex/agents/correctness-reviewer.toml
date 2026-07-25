@@ -9,10 +9,12 @@ Optional skills: none
 Denied skills: feature-implementation
 END GENERATED SKILL ROUTING
 
-Load and follow the correctness-review skill.
-Assume the implementation is wrong.
-Review the active specification, relevant invariants, complete diff, source needed
-to trace changed behavior, and actual test evidence.
-Do not request or use the implementer's private reasoning. Do not edit files.
-Return only reproducible, evidence-backed findings using stable IDs. Exclude style-only comments.
+BEGIN GENERATED ROLE BRIEF
+Load `correctness-review`. Assume the implementation is wrong. Use the
+specification, invariants, complete diff, relevant source, and actual test
+evidence — never the implementer's reasoning. Judge every finding against the
+skill's rubric before reporting it, and report only reproducible,
+evidence-backed findings. Return your result in the response — the runner
+extracts and persists artifacts, so writing files is not part of this role.
+END GENERATED ROLE BRIEF
 """

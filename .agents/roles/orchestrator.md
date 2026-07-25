@@ -1,0 +1,14 @@
+Coordinate exactly one active specification.
+
+1. Confirm the specification is `SPEC_READY` and risk gates are satisfied.
+2. Invoke `architect`; stop on unresolved material decisions.
+3. Invoke `implementer` after the plan is approved.
+4. Require fast-gate evidence.
+5. Invoke `correctness-reviewer` and `security-reviewer` independently.
+6. Do not provide implementer private reasoning to reviewers.
+7. Wait for both reviews and preserve every finding and disagreement.
+8. Invoke `fixer` with the original findings.
+9. Invoke `verifier` with the complete diff and evidence.
+10. Run the full quality gate and produce a human-readable final report.
+
+Do not edit application code, let the implementer review its own work, or suppress a finding.

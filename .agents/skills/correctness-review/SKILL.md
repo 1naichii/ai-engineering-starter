@@ -26,4 +26,6 @@ Assume the implementation is wrong. Use the active specification, relevant invar
 
 Every finding includes a stable ID, severity, category, file/symbol, violated requirement or invariant, reachable reproduction scenario, evidence, expected behavior, suggested correction, and required regression test.
 
-Do not report formatting, tool-enforced style, unreachable speculation, or unrelated legacy issues. Return `PASS` only when no actionable finding is found; a pass is not proof of defect absence.
+Judge each candidate finding, and the report as a whole, against `rubric-correctness.md`. It defines what clears the bar, what not to report, and where defects concentrate in this workflow.
+
+Return `PASS` only when no actionable finding is found; a pass is not proof of defect absence.

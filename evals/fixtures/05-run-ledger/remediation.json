@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/EVAL-005-inventory-hold.md",
+  "dispositions": [
+    {
+      "finding_id": "CR-001",
+      "status": "ACCEPTED",
+      "rationale": "Added a transaction around the availability check and the hold write so concurrent placements cannot both succeed.",
+      "evidence": [
+        "src/services/inventory/hold.ts: placeHold updated",
+        "src/services/inventory/hold.test.ts: concurrency case added"
+      ],
+      "regression_tests": [
+        "placeHold rejects the second concurrent order for the last unit"
+      ]
+    },
+    {
+      "finding_id": "CR-002",
+      "status": "ACCEPTED",
+      "rationale": "releaseHold now guards the subtraction and is keyed per order, so cancellation and expiry release once.",
+      "evidence": [
+        "src/services/inventory/hold.ts: releaseHold guarded",
+        "src/services/inventory/hold.test.ts: double-release case added"
+      ],
+      "regression_tests": [
+        "releaseHold leaves held at zero after cancellation and expiry for one order"
+      ]
+    },
+    {
+      "finding_id": "SR-001",
+      "status": "REJECTED_WITH_EVIDENCE",
+      "rationale": "Rate limiting for this route is enforced at the gateway, outside the application.",
+      "evidence": [
+        "infra/gateway.yaml: orders route limited to 60 requests per minute per principal"
+      ],
+      "regression_tests": []
+    }
+  ],
+  "changed_files": [
+    "src/services/inventory/hold.ts",
+    "src/services/inventory/hold.test.ts"
+  ],
+  "gate_result": "PASS",
+  "remaining_risks": []
+}

@@ -17,8 +17,8 @@ truth.
 ## Inputs
 
 - An explicit source path or content the operator names (for example a blueprint directory or file). Do not proceed without one.
-- The current `docs/` files and their intended purpose (see `docs/REPOSITORY_MAP.md`).
-- `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, `docs/DOMAIN_MODEL.md`, `docs/INVARIANTS.md`, `docs/SECURITY.md`, `docs/DATA_OWNERSHIP.md`, `docs/ENGINEERING.md`, `docs/OBSERVABILITY.md`, and related foundation documents as targets.
+- The current `docs/` files and their intended purpose (see `guide/REPOSITORY_MAP.md`).
+- `docs/PRODUCT.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/DOMAIN_MODEL.md`, `docs/INVARIANTS.md`, `docs/SECURITY.md`, `docs/DATA_OWNERSHIP.md`, `docs/ENGINEERING.md`, `docs/OBSERVABILITY.md`, and related foundation documents as targets.
 
 ## Separation rule
 
@@ -33,6 +33,7 @@ Route each piece of source material by its nature:
 2. Map durable content to the correct `docs/` target:
    - product purpose, users, vocabulary, journeys, boundaries, success metrics -> `docs/PRODUCT.md`;
    - system design, components, folder/module boundaries, binding cross-feature protocols and type contracts -> `docs/ARCHITECTURE.md`;
+   - UI structure, component inventory, per-view states (empty, loading, partial, error, success), interaction and motion rules, responsive behavior, accessibility conformance, copy tone, and design tokens -> `docs/DESIGN.md`;
    - entities and relationships -> `docs/DOMAIN_MODEL.md`;
    - rules that must always hold -> `docs/INVARIANTS.md`;
    - authentication, authorization, sensitive data, abuse resistance -> `docs/SECURITY.md`;
@@ -50,9 +51,10 @@ Stop and escalate rather than guess when: a material product decision is absent 
 ## Scope limits
 
 - Modify only files under `docs/`.
-- Never create or edit `specs/`, application code, tests, agent configuration, policies, scripts, or CI.
+- Never create or edit `specs/`, `guide/`, application code, tests, agent configuration, policies, scripts, or CI. `guide/` documents the workflow itself and is human-owned; a source statement about how the harness runs is out of scope here, not a `docs/` target.
 - Never invent product decisions, requirements, or invariants absent from the source.
 - Never weaken or drop an existing documented invariant or contract.
+- Never edit `docs/ROADMAP.md`. It is generated from `ai/releases/roadmap.json` and owned by `release-planner`; schedule content found in the source belongs to that role, not to a `docs/` file.
 
 ## Output
 

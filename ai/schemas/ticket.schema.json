@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ai/schemas/ticket.schema.json",
+  "title": "Defect ticket header",
+  "description": "The YAML frontmatter of a file under tickets/, parsed into JSON by validate-tickets.sh.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "title",
+    "status",
+    "severity",
+    "type",
+    "found_in",
+    "fix_version",
+    "source",
+    "affected_artifact",
+    "owner",
+    "created"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^TICKET-[0-9]{3,}$" },
+    "title": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["OPEN", "TRIAGED", "SCHEDULED", "CLOSED"] },
+    "severity": { "enum": ["critical", "high", "medium", "low"] },
+    "type": { "enum": ["bug", "defect-in-spec", "doc-defect", "design-defect", "regression"] },
+    "found_in": { "type": "string", "pattern": "^([0-9]+\\.[0-9]+\\.[0-9]+|unreleased)$" },
+    "fix_version": { "type": ["string", "null"], "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "source": { "type": "string", "minLength": 1 },
+    "affected_artifact": { "type": "string", "minLength": 1 },
+    "promoted_spec": {
+      "description": "The specification written FROM this ticket, set by promote-ticket.sh. Not the artifact the defect is against — that is affected_artifact.",
+      "type": ["string", "null"],
+      "pattern": "^specs/(draft|ready|active|completed)/.+\\.md$"
+    },
+    "owner": { "type": "string", "minLength": 1 },
+    "created": { "type": "string", "minLength": 10 },
+    "updated": { "type": ["string", "null"] },
+    "closed_as": { "type": ["string", "null"], "enum": ["fixed", "duplicate", "not-a-defect", "wont-fix", null] }
+  }
+}

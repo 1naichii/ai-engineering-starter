@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0.0",
+  "product": "[Product name]",
+  "versions": [
+    {
+      "version": "1.0.0",
+      "status": "planned",
+      "theme": "[First releasable slice]",
+      "entry_gate": "[What must be true before work on this version starts]",
+      "specs": [],
+      "tickets": [],
+      "canary": null,
+      "skip_canary": false,
+      "skip_reason": null,
+      "rollback_owner": null,
+      "canary_at": null,
+      "released_at": null,
+      "notes": "Starter placeholder. Replace the theme and gate, then add versions with scripts/ai/version_tools.py add-version."
+    }
+  ]
+}

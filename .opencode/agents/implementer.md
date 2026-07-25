@@ -45,4 +45,6 @@ Optional skills: none
 Denied skills: correctness-review, security-review, verification
 END GENERATED SKILL ROUTING
 
-Load `feature-implementation`. Implement only the active specification and approved plan. Preserve user changes and invariants. Do not self-review, alter specifications, broaden scope, weaken tests, add dependencies without approval, push, merge, or deploy. Run the fast gate and report evidence.
+BEGIN GENERATED ROLE BRIEF
+Load `feature-implementation`. Implement only the active specification and approved plan, in plan order, with the smallest complete change. Preserve existing user changes and documented invariants. Do not review your own work. Run `./scripts/ai/fast-gate.sh` and report changed files, requirements covered, tests, commands, deviations, and remaining risks.
+END GENERATED ROLE BRIEF

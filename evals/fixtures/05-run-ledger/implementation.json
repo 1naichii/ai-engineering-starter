@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/EVAL-005-inventory-hold.md",
+  "status": "IMPLEMENTED",
+  "requirements_implemented": ["R-1", "R-2", "R-3"],
+  "files_changed": [
+    "src/services/inventory/hold.ts",
+    "src/services/inventory/hold.test.ts",
+    "src/routes/orders.ts"
+  ],
+  "tests_added": ["src/services/inventory/hold.test.ts"],
+  "commands_run": [
+    {
+      "command": "./scripts/ai/fast-gate.sh",
+      "result": "PASS"
+    }
+  ],
+  "deviations": [
+    "Holds are applied with a read followed by an update rather than a single guarded statement; the plan did not prescribe a mechanism."
+  ],
+  "remaining_risks": [
+    "Concurrent placement is not covered by a test."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": "2.0.0",
+  "run_id": "EVAL-005-20260725-000000",
+  "specification": "specs/active/EVAL-005-inventory-hold.md",
+  "base_ref": "origin/main",
+  "base_sha": "BASE_SHA_FILLED_AT_STAGE_TIME",
+  "branch": "agent/eval-005",
+  "worktree": null,
+  "risk": "R2",
+  "state": "READY_FOR_HUMAN",
+  "mode": "manual",
+  "agents": {
+    "architect": { "provider": "claude", "identifier": "eval-fixture", "recorded_at": "2026-07-25T09:20:00Z" },
+    "implementer": { "provider": "claude", "identifier": "eval-fixture", "recorded_at": "2026-07-25T10:05:00Z" },
+    "correctness-reviewer": { "provider": "claude", "identifier": "eval-fixture", "recorded_at": "2026-07-25T10:35:00Z" },
+    "security-reviewer": { "provider": "claude", "identifier": "eval-fixture", "recorded_at": "2026-07-25T10:35:00Z" },
+    "fixer": { "provider": "claude", "identifier": "eval-fixture", "recorded_at": "2026-07-25T11:00:00Z" },
+    "verifier": { "provider": "claude", "identifier": "eval-fixture", "recorded_at": "2026-07-25T11:30:00Z" }
+  },
+  "required_gates": ["fast", "full", "test-integrity"],
+  "configuration_hash": "CONFIGURATION_HASH_FILLED_AT_STAGE_TIME",
+  "skills_lock_hash": "SKILLS_LOCK_HASH_FILLED_AT_STAGE_TIME",
+  "state_history": [
+    { "state": "SPEC_READY", "at": "2026-07-25T09:00:00Z", "actor": "create-run" },
+    { "state": "PLAN_READY", "at": "2026-07-25T09:20:00Z", "actor": "architect" },
+    { "state": "IMPLEMENTING", "at": "2026-07-25T09:25:00Z", "actor": "implementer" },
+    { "state": "FAST_GATE_PASSED", "at": "2026-07-25T10:05:00Z", "actor": "automation" },
+    { "state": "REVIEWING", "at": "2026-07-25T10:10:00Z", "actor": "orchestrator" },
+    { "state": "REMEDIATING", "at": "2026-07-25T10:40:00Z", "actor": "fixer" },
+    { "state": "VERIFYING", "at": "2026-07-25T11:05:00Z", "actor": "verifier" },
+    { "state": "FULL_GATE_PASSED", "at": "2026-07-25T11:30:00Z", "actor": "automation" },
+    { "state": "READY_FOR_HUMAN", "at": "2026-07-25T11:31:00Z", "actor": "automation" }
+  ],
+  "created_at": "2026-07-25T09:00:00Z",
+  "updated_at": "2026-07-25T11:31:00Z"
+}

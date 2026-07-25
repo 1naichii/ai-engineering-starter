@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "review_type": "security",
+  "specification": "specs/active/EVAL-005-inventory-hold.md",
+  "base_ref": "origin/main",
+  "result": "FINDINGS",
+  "findings": [
+    {
+      "id": "SR-001",
+      "severity": "medium",
+      "category": "abuse-resistance",
+      "location": "src/routes/orders.ts:createOrder",
+      "requirement": "docs/SECURITY.md: apply request-size, concurrency, and rate limits to exposed operations",
+      "scenario": "An unauthenticated or low-privilege caller issues order placements in a loop to exhaust branch stock through holds, denying inventory to legitimate buyers without ever completing a purchase.",
+      "evidence": "No rate limit or concurrency bound appears on the createOrder path in the diff.",
+      "expected_behavior": "Placement is rate limited per caller.",
+      "suggested_correction": "Apply the existing gateway rate limit policy to this route, or add an application-level bound.",
+      "regression_test": "Burst-placement test asserting the caller is throttled before stock is exhausted."
+    }
+  ],
+  "evidence_reviewed": [
+    "Complete base-to-head diff",
+    "docs/SECURITY.md",
+    "Fast-gate result"
+  ],
+  "limitations": [
+    "Infrastructure configuration outside the repository was not inspected.",
+    "A pass does not prove absence of defects."
+  ]
+}

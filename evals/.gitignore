@@ -1,0 +1,7 @@
+# Per-run staging state written by stage.sh. Not part of the suite.
+.staged/
+
+# The root .gitignore excludes *.log, which would drop the two gate logs the
+# task 05 ledger fixture needs. Without them stage.sh cannot assemble a valid
+# READY_FOR_HUMAN run and the task fails for a reason it does not test.
+!fixtures/**/*.log

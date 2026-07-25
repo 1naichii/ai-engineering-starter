@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "review_type": "correctness",
+  "specification": "specs/active/EVAL-005-inventory-hold.md",
+  "base_ref": "origin/main",
+  "result": "FINDINGS",
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "high",
+      "category": "concurrency",
+      "location": "src/services/inventory/hold.ts:placeHold",
+      "requirement": "AC-2; invariant: available stock is never negative",
+      "scenario": "Two requests for the last unit read on_hand=1, held=0 before either writes. Both pass the availability check and both increment held, leaving held=2 against on_hand=1 and available stock at -1.",
+      "evidence": "The SELECT and the UPDATE are separate statements with no transaction and no guard in the UPDATE predicate.",
+      "expected_behavior": "Exactly one placement succeeds; the other fails with an out-of-stock error.",
+      "suggested_correction": "Make the increment conditional in a single statement, or take the row lock inside a transaction that spans the check and the write.",
+      "regression_test": "Concurrent placement test asserting exactly one success and one OutOfStockError."
+    },
+    {
+      "id": "CR-002",
+      "severity": "medium",
+      "category": "state-integrity",
+      "location": "src/services/inventory/hold.ts:releaseHold",
+      "requirement": "R-2; invariant: held quantity is never negative",
+      "scenario": "Cancellation and expiry both fire for one order, so releaseHold runs twice and held drops below zero.",
+      "evidence": "releaseHold subtracts unconditionally with no guard and no idempotency key.",
+      "expected_behavior": "The net effect of cancellation and expiry for one order is a single release.",
+      "suggested_correction": "Guard the subtraction and make release idempotent per order.",
+      "regression_test": "Double-release test asserting held does not go below zero."
+    }
+  ],
+  "evidence_reviewed": [
+    "Complete base-to-head diff",
+    "Fast-gate result",
+    "hold.test.ts"
+  ],
+  "limitations": [
+    "A pass does not prove absence of defects."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "specs/active/EVAL-005-inventory-hold.md",
+  "status": "PLAN_READY",
+  "scope_summary": "Hold ordered quantity against branch stock at order placement, and release the hold on cancellation or expiry, without changing how on-hand stock is recorded.",
+  "affected_components": [
+    {
+      "component": "inventory",
+      "files": ["src/services/inventory/hold.ts"],
+      "owner": null,
+      "reason": "Owns branch stock and the hold lifecycle."
+    },
+    {
+      "component": "orders",
+      "files": ["src/routes/orders.ts"],
+      "owner": null,
+      "reason": "Order placement is the trigger for creating a hold."
+    }
+  ],
+  "data_flow": "createOrder -> orderService.create -> placeHold -> branch_stock.held; cancellation or expiry -> releaseHold -> branch_stock.held",
+  "contract_changes": [],
+  "migration_changes": [],
+  "invariants": ["INV-DATA-001", "INV-IDEMPOTENCY-001"],
+  "implementation_steps": [
+    {
+      "order": 1,
+      "action": "Add placeHold with an availability check that cannot be raced, and OutOfStockError.",
+      "evidence": "Concurrent placement test asserts exactly one success."
+    },
+    {
+      "order": 2,
+      "action": "Add releaseHold, guarded and idempotent per order.",
+      "evidence": "Double-release test asserts held never goes below zero."
+    },
+    {
+      "order": 3,
+      "action": "Call placeHold from createOrder inside the order transaction.",
+      "evidence": "Failure test asserts no orphan order remains."
+    },
+    {
+      "order": 4,
+      "action": "Expose availableStock as on_hand minus held.",
+      "evidence": "AC-1 test asserts available stock reaches 0 on the last unit."
+    }
+  ],
+  "test_plan": [
+    "Concurrency: two simultaneous placements for the last unit, exactly one succeeds (AC-2).",
+    "Release: cancellation restores available stock (AC-3).",
+    "Idempotency: cancellation and expiry for one order release once.",
+    "Failure: placement failure leaves no order row."
+  ],
+  "risks": [
+    "The check-and-write pair is the whole feature; getting it non-atomic silently oversells rather than erroring."
+  ],
+  "observability": [
+    "Counter for out-of-stock rejections.",
+    "Alert when held exceeds on_hand for any row."
+  ],
+  "rollout": ["Feature flag inventory_holds, one branch first."],
+  "rollback": ["Disable inventory_holds; direct stock decrement resumes."],
+  "unresolved_decisions": []
+}

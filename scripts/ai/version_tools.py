@@ -308,6 +308,12 @@ def link(root: Path, version: str, reference: str) -> None:
         fail(f"expected {expected}, got: {reference}")
     if not (root / reference).is_file():
         fail(f"path does not exist: {reference}")
+    if bucket == "specs":
+        from spec_tools import read_spec
+
+        spec = read_spec(root, root / reference)
+        if spec["target_version"] != version:
+            fail(f"{reference} targets {spec['target_version']}, not roadmap version {version}")
     if reference in entry[bucket]:
         print(f"{version} already lists {reference}")
         return
@@ -328,6 +334,22 @@ def unlink(root: Path, version: str, reference: str) -> None:
             print(f"{version}: unlinked {reference}")
             return
     fail(f"{version} does not list {reference}")
+
+
+def move_reference(root: Path, version: str, old: str, new: str) -> None:
+    roadmap = load_roadmap(root)
+    entry = find_version(roadmap, version)
+    for bucket in ("specs", "tickets"):
+        if old in entry[bucket]:
+            if not (root / new).is_file():
+                fail(f"replacement path does not exist: {new}")
+            entry[bucket].remove(old)
+            entry[bucket].append(new)
+            entry[bucket].sort()
+            commit(root, roadmap)
+            print(f"{version}: moved reference {old} -> {new}")
+            return
+    fail(f"{version} does not list {old}")
 
 
 def main() -> None:
@@ -355,6 +377,8 @@ def main() -> None:
         link(root, args[0], args[1])
     elif command == "unlink" and len(args) == 2:
         unlink(root, args[0], args[1])
+    elif command == "move-reference" and len(args) == 3:
+        move_reference(root, args[0], args[1], args[2])
     else:
         fail(f"invalid arguments for command: {command}", 2)
 

@@ -1,15 +1,19 @@
-# SPEC-XXX — Feature name
+---
+schema_version: 1.0.0
+id: SPEC-000
+title: Feature name
+status: DRAFT
+risk: R1
+product_owner: unassigned
+engineering_owner: unassigned
+created: 2026-01-01
+updated: 2026-01-01
+target_version: 1.0.0
+related_tickets: []
+related_issues: []
+---
 
-## Metadata
-
-- Status: DRAFT
-- Risk: R0 | R1 | R2 | R3 | R4
-- Product owner: [Name]
-- Engineering owner: [Name]
-- Created: YYYY-MM-DD
-- Target version: [1.x.y — must already exist in `ai/releases/roadmap.json`]
-- Related tickets: [`tickets/triaged/TICKET-xxx.md`, or none]
-- Related issues: [Links/IDs]
+# SPEC-000 - Feature name
 
 ## Goal
 

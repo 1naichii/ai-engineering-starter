@@ -3,6 +3,8 @@
   "review_type": "correctness",
   "specification": "specs/active/SPEC-001-example.md",
   "base_ref": "origin/main",
+  "base_sha": "0000000000000000000000000000000000000000",
+  "diff_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "result": "PASS",
   "findings": [],
   "evidence_reviewed": ["Complete base-to-head diff", "Fast-gate result"],

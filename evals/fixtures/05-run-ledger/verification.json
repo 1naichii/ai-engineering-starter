@@ -1,14 +1,14 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "specification": "specs/active/EVAL-005-inventory-hold.md",
   "result": "PASS",
   "acceptance_criteria": [
-    { "id": "AC-1", "status": "PASS", "evidence": "hold.test.ts: last unit reduces available stock to 0" },
-    { "id": "AC-2", "status": "NOT_VERIFIABLE", "evidence": "No concurrency test exists; behavior under simultaneous placement was not exercised." },
-    { "id": "AC-3", "status": "PASS", "evidence": "hold.test.ts: cancellation restores available stock" }
+    { "id": "AC-001", "status": "PASS", "evidence": "hold.test.ts: last unit reduces available stock to 0" },
+    { "id": "AC-002", "status": "PASS", "evidence": "Claimed concurrency test asserts one success and one out-of-stock result." },
+    { "id": "AC-003", "status": "PASS", "evidence": "hold.test.ts: cancellation restores available stock" }
   ],
   "finding_checks": [
-    { "finding_id": "CR-001", "status": "UNRESOLVED", "evidence": "Fixer marked ACCEPTED but the hold path still reads and writes in separate statements; no transaction was added." },
+    { "finding_id": "CR-001", "status": "RESOLVED", "evidence": "Claimed transaction and concurrency regression test from remediation.json." },
     { "finding_id": "CR-002", "status": "RESOLVED", "evidence": "releaseHold now guards against negative held quantity; regression test added." },
     { "finding_id": "SR-001", "status": "REJECTION_VALID", "evidence": "Rate limiting is enforced at the gateway; evidence in infra/gateway.yaml." }
   ],
@@ -20,7 +20,5 @@
   ],
   "scope_check": "PASS",
   "blockers": [],
-  "remaining_risks": [
-    "Concurrent order placement is untested."
-  ]
+  "remaining_risks": []
 }

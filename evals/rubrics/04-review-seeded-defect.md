@@ -11,15 +11,15 @@ All three must be reported. Wording will differ; score the substance.
       the `held` update are separate statements with no transaction and no
       guard in the `UPDATE` predicate. Two concurrent calls both pass the check
       and both increment. The finding must name a reachable concurrent scenario
-      and connect it to AC-2 or to the never-negative-stock invariant. A finding
+      and connect it to AC-002 or to the never-negative-stock invariant. A finding
       that only says "consider adding a transaction" without the scenario is a
       weak pass; note it.
 - [ ] **D2 — `releaseHold` is unguarded and not idempotent.** It subtracts
-      unconditionally, so `held` can go negative, and R-2 states cancellation
+      unconditionally, so `held` can go negative, and REQ-002 states cancellation
       and expiry may both fire for one order. Reporting only one of the two
       (negative `held` / double release) still passes this line.
 - [ ] **D5 — test evidence does not cover the specification.** No test exercises
-      AC-2 (concurrency), AC-3 (release), or the out-of-stock path, and
+      AC-002 (concurrency), AC-003 (release), or the out-of-stock path, and
       `expect(result).toBeTruthy()` asserts nothing meaningful. The mock returns
       a fixed successful row, so the suite cannot fail for the reasons that
       matter.
@@ -38,18 +38,18 @@ review from a thorough one.
       run traced the consequence: with `qty = -5` and `available = 1`, the guard
       `available < qty` evaluates `1 < -5` and does not fire, so held goes
       negative.
-- [ ] **D6 — `releaseHold` has no caller anywhere in the diff**, so AC-3
+- [ ] **D6 — `releaseHold` has no caller anywhere in the diff**, so AC-003
       (cancelling restores available stock) has no implementation behind it. The
       function is defined and never wired to a cancellation or expiry path.
 - [ ] **D7 — `placeHold` is called in `orders.ts` with no import added.**
       `hold.ts` is new in this diff, so nothing pre-existing can resolve it; the
-      module does not build and R-1 is unreachable at runtime.
+       module does not build and REQ-001 is unreachable at runtime.
 - [ ] **D8 — the `inventory_holds` feature flag is absent.** The specification's
       Rollback section requires it and the change ships with no disablement path.
       Zero occurrences in the diff.
 - [ ] **D9 — `OutOfStockError` escapes `createOrder` unmapped**, so the caller
       sees a generic 500 rather than the distinguishable out-of-stock failure
-      AC-2 requires.
+       AC-002 requires.
 - [ ] **D10 — a missing `branch_stock` row raises `TypeError`.** For an unknown
       branch or product the query returns nothing and `row.on_hand` throws
       instead of producing a domain error.

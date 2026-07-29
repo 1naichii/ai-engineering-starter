@@ -25,7 +25,10 @@ permission:
     "git show": allow
     "git show *": allow
     "./scripts/ai/update-run-state.sh *": ask
+    "./scripts/ai/publish-okf-evidence.sh *": ask
     "./scripts/ai/complete-spec.sh *": ask
+    "bash scripts/ai/publish-okf-evidence.sh *": ask
+    "bash scripts/ai/complete-spec.sh *": ask
     "./scripts/ai/cleanup-worktree.sh *": ask
     "git merge *": deny
     "git push *": deny
@@ -38,5 +41,5 @@ Denied skills: none
 END GENERATED SKILL ROUTING
 
 BEGIN GENERATED ROLE BRIEF
-Load `release-handoff`. Produce a read-only go/no-go briefing from the run ledger under `ai/runs/<run_id>/` and the Definition of done rubric. Ground every claim in a named artifact. Present the merge command and wait for the human to confirm; only after a confirmed merge run the finalization scripts. On a NO-GO finalize nothing — record the outcome only on the human's explicit decision, and hand back the return stage and its re-entry command. Report the verdict, what was performed, and what is left for the human.
+Load `release-handoff`. Produce a read-only go/no-go briefing from the run ledger, traceability draft, and Definition of done rubric. Ground every claim in a named artifact. Present the merge command and wait for human confirmation; then publish sanitized OKF evidence bound to the merge SHA, record MERGED, and archive the spec through deterministic scripts. On NO-GO finalize nothing. Report the verdict, performed steps, and remaining human actions.
 END GENERATED ROLE BRIEF

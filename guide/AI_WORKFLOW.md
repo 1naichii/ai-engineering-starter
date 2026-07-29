@@ -45,22 +45,18 @@ stateDiagram-v2
 
     READY_FOR_HUMAN --> NEEDS_HUMAN_DECISION: NO-GO rework
     READY_FOR_HUMAN --> FAILED: abandon
-    NEEDS_HUMAN_DECISION --> SPEC_READY
-    NEEDS_HUMAN_DECISION --> PLAN_READY
-    NEEDS_HUMAN_DECISION --> IMPLEMENTING
-    NEEDS_HUMAN_DECISION --> REMEDIATING
-    NEEDS_HUMAN_DECISION --> VERIFYING
+    NEEDS_HUMAN_DECISION --> PLAN_READY: approve frozen R3/R4 plan
     NEEDS_HUMAN_DECISION --> FAILED
     FAILED --> [*]
 
     note right of NEEDS_HUMAN_DECISION
         Any state can also fail closed to FAILED or
-        NEEDS_HUMAN_DECISION. NEEDS_HUMAN_DECISION returns
-        to the earliest state whose artifact must change.
+        NEEDS_HUMAN_DECISION. Product/code rework starts a
+        new run; only frozen-plan approval resumes this ledger.
     end note
 ```
 
-Any failed gate returns the task to the earliest state whose artifact must change. `MERGED` is not `RELEASED`.
+Any failed gate fails closed; corrected work uses a new ledger. `MERGED` is not `RELEASED`.
 
 ### The deployment tail is gated on the version registry
 
@@ -82,16 +78,22 @@ The runner enforces an explicit transition table. It rejects unknown states and 
 
 ### Rejection and rework
 
-A NO-GO at `READY_FOR_HUMAN` is not a dead end. `READY_FOR_HUMAN` transitions to `MERGED` (approved), `FAILED` (abandoned, terminal), or `NEEDS_HUMAN_DECISION`. `NEEDS_HUMAN_DECISION` is the rework hub: it returns to the earliest state whose artifact must change. The `release-facilitator` records the human's decision and hands back the re-entry command; it never merges or discards work.
+A NO-GO at `READY_FOR_HUMAN` is not a dead end. `READY_FOR_HUMAN`
+transitions to `MERGED` (approved), `FAILED` (abandoned), or
+`NEEDS_HUMAN_DECISION`. The rejected ledger stays immutable. The
+`release-facilitator` recommends the corrective command, but product, plan,
+code, review, or verification rework starts a new run in the same worktree so
+stale artifacts cannot be substituted. The only same-ledger resume is a
+hash-bound human approval of an already frozen R3/R4 plan.
 
-| Reason work is rejected | Return state | Re-entry command |
-|---|---|---|
-| Product or specification decision is wrong | `SPEC_READY` | `/ai-spec` |
-| Plan or architecture is wrong | `PLAN_READY` | `/ai-plan` |
-| Implementation defect | `IMPLEMENTING` | `/ai-feature` |
-| Findings unresolved or wrongly dispositioned | `REMEDIATING` | `/ai-fix` |
-| Verification concern | `VERIFYING` | `/ai-verify` |
-| Abandon the change | `FAILED` | none (terminal) |
+| Reason work is rejected | Corrective command before a new run |
+|---|---|
+| Product or specification decision is wrong | `/ai-spec` |
+| Plan or architecture is wrong | `/ai-plan` |
+| Implementation defect | `/ai-feature` |
+| Findings unresolved or wrongly dispositioned | `/ai-fix` |
+| Verification concern | `/ai-verify` |
+| Abandon the change | none; transition the rejected run to `FAILED` |
 
 ## State requirements
 
@@ -104,8 +106,8 @@ A NO-GO at `READY_FOR_HUMAN` is not a dead end. `READY_FOR_HUMAN` transitions to
 | FAST_GATE_PASSED | Fast command log and policy result | Automation |
 | REVIEWING | Complete diff and test evidence | Two independent reviewers for R2+ |
 | REMEDIATING | Finding disposition and regression evidence | Fixer |
-| VERIFYING | Independent acceptance/finding/test audit | Verifier |
-| FULL_GATE_PASSED | Full command log and artifact validation | Automation |
+| VERIFYING | Full command log followed by independent acceptance/finding/test audit | Automation + verifier |
+| FULL_GATE_PASSED | Semantically consistent PASS verification and sanitized trace draft | Automation |
 | READY_FOR_HUMAN | Final report and no unresolved blocker | Human |
 | MERGED | Approved change in protected branch | Human/branch policy |
 | CANARY | Limited exposure and live telemetry | Release owner |
@@ -123,11 +125,11 @@ The table spans the whole lifecycle: the foundation authored before the core loo
 | Docs author | Approved blueprint or durable source, `docs/` targets | A license to invent product decisions |
 | Spec writer | Product request, `docs/` foundation, `specs/TEMPLATE.md` | Permission to change the foundation or code |
 | Architect | Spec, relevant architecture/invariants/source/tests | Unrelated product history |
-| Implementer | Approved spec and plan, relevant source/tests | Permission to redefine spec, or edit `specs/`/`blueprint/`/`docs/` |
+| Implementer | Frozen spec snapshot and approved plan, relevant source/tests/OKF indexes | Permission to redefine spec or hand-edit `specs/`, `blueprint/`, `docs/`, `okf/`, or traceability |
 | Correctness reviewer | Spec, invariants, complete diff, test evidence | Implementer private reasoning |
 | Security reviewer | Spec, security rules, complete diff, evidence | Implementer private reasoning |
-| Fixer | Spec, original findings, diff, test evidence | Permission to suppress findings silently, or edit `specs/`/`blueprint/`/`docs/` |
-| Verifier | Spec, complete diff, findings, remediation, gate evidence | Reliance on summaries alone |
+| Fixer | Frozen spec, original findings, diff, test evidence | Permission to suppress findings silently or hand-edit foundation/generated knowledge |
+| Verifier | Frozen spec, complete diff, findings, remediation, actual fast/full gate evidence | Reliance on summaries alone |
 | Release facilitator | Run ledger, verification, findings, diff, Definition of done | Authority to merge, push, deploy, or edit code/spec content |
 
 ## Finding lifecycle
@@ -151,11 +153,21 @@ PLAN_READY          -> plan.json
 FAST_GATE_PASSED    -> implementation.json + fast-gate.log
 REVIEWING           -> implementation.diff
 REMEDIATING         -> required independent reviews
-VERIFYING           -> verification.json (+ remediation when findings exist)
-FULL_GATE_PASSED    -> PASS verification + full-gate.log
+VERIFYING           -> required reviews + remediation.json + final.diff + full-gate.log
+FULL_GATE_PASSED    -> semantic PASS verification + traceability-draft.json
 ```
 
 Validation fails when a required artifact is missing; optional-file validation is not considered sufficient.
+Runs with no findings carry an empty, schema-valid `remediation.json` so later
+verification and trace generation use one deterministic artifact contract.
+
+The full gate runs before the final verifier so the verifier can inspect its
+actual log. At run creation, `specification.snapshot.md` and its SHA-256 freeze
+the behavior contract. Independent reviews carry the immutable base SHA and
+SHA-256 of `implementation.diff`; stale reviews fail cross-artifact validation.
+At handoff, the trace draft maps every frozen requirement
+to implementation symbols and test ids and every acceptance criterion/finding
+to final evidence. Raw run logs remain ignored and are never copied to OKF.
 
 ## Ticket lifecycle
 
@@ -172,9 +184,9 @@ found (run artifact, review finding, telemetry, human report)
   -> fix merges, human closes  tickets/closed/  CLOSED    closed_as recorded
 ```
 
-A `defect-in-spec` ticket is the one that re-enters the core loop: it routes the
-run to `NEEDS_HUMAN_DECISION` and back to `SPEC_READY`, because the contract —
-not the code — is what is wrong.
+A `defect-in-spec` ticket rejects the current ledger at
+`NEEDS_HUMAN_DECISION`; after `spec-writer` corrects the contract, the same
+worktree enters the core loop through a new run.
 
 Critical and high tickets with no `fix_version` are release stop conditions.
 `validate-tickets.sh` reports them; `release-planner` decides what happens.

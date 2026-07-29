@@ -9,6 +9,8 @@ permission:
     "docs/**": ask
     "blueprint/**": deny
     "specs/**": deny
+    "okf/**": deny
+    "ai/knowledge/traceability/**": deny
   external_directory: deny
   task: deny
   webfetch: deny

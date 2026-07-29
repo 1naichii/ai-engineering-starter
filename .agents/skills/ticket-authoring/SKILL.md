@@ -56,7 +56,7 @@ the release stop conditions.
 | Type | Where the fix belongs |
 |---|---|
 | `bug`, `regression` | A fix under the current version; promote to a specification only if the correct behavior is genuinely undecided |
-| `defect-in-spec` | `spec-writer`, through `NEEDS_HUMAN_DECISION` → `SPEC_READY`; the run does not resume until the specification is corrected |
+| `defect-in-spec` | `spec-writer`; leave the rejected ledger immutable and start a new run after the specification is corrected |
 | `doc-defect` | `docs-author` |
 | `design-defect` | `docs-author` if `docs/DESIGN.md` is wrong, otherwise a fix if the implementation is |
 

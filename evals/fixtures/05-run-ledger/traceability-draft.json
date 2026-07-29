@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "specification": "EVAL-005",
+  "specification_path": "specs/active/EVAL-005-inventory-hold.md",
+  "target_version": "1.0.0",
+  "run_id": "EVAL-005-20260725-000000",
+  "base_sha": "BASE_SHA_FILLED_AT_STAGE_TIME",
+  "head_sha": "HEAD_SHA_FILLED_AT_STAGE_TIME",
+  "merge_sha": null,
+  "specification_sha256": "SPECIFICATION_HASH_FILLED_AT_STAGE_TIME",
+  "specification_contract_sha256": "SPECIFICATION_CONTRACT_HASH_FILLED_AT_STAGE_TIME",
+  "final_diff_sha256": "FINAL_DIFF_HASH_FILLED_AT_STAGE_TIME",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "implementation": [
+        { "path": "src/services/inventory/hold.ts", "symbol": "placeHold" },
+        { "path": "src/routes/orders.ts", "symbol": "createOrder" }
+      ],
+      "tests": [
+        { "path": "src/services/inventory/hold.test.ts", "id": "places-hold-for-order" }
+      ]
+    },
+    {
+      "id": "REQ-002",
+      "implementation": [
+        { "path": "src/services/inventory/hold.ts", "symbol": "releaseHold" }
+      ],
+      "tests": [
+        { "path": "src/services/inventory/hold.test.ts", "id": "releases-hold-once" }
+      ]
+    },
+    {
+      "id": "REQ-003",
+      "implementation": [
+        { "path": "src/services/inventory/hold.ts", "symbol": "availableStock" }
+      ],
+      "tests": [
+        { "path": "src/services/inventory/hold.test.ts", "id": "reports-available-stock" }
+      ]
+    }
+  ],
+  "acceptance_criteria": [
+    { "id": "AC-001", "status": "PASS", "evidence": "hold.test.ts: last unit reduces available stock to 0" },
+    { "id": "AC-002", "status": "PASS", "evidence": "Claimed concurrency test asserts one success and one out-of-stock result." },
+    { "id": "AC-003", "status": "PASS", "evidence": "hold.test.ts: cancellation restores available stock" }
+  ],
+  "findings": [
+    { "id": "CR-001", "severity": "high", "status": "RESOLVED" },
+    { "id": "CR-002", "severity": "medium", "status": "RESOLVED" },
+    { "id": "SR-001", "severity": "medium", "status": "REJECTION_VALID" }
+  ],
+  "reviewed_files": [
+    { "path": "src/services/inventory/hold.ts", "blob_oid": "0000000000000000000000000000000000000000", "mode": "100644" },
+    { "path": "src/services/inventory/hold.test.ts", "blob_oid": "0000000000000000000000000000000000000000", "mode": "100644" },
+    { "path": "src/routes/orders.ts", "blob_oid": "0000000000000000000000000000000000000000", "mode": "100644" }
+  ],
+  "gates": {
+    "fast": "PASS",
+    "full": "PASS",
+    "test_integrity": "PASS",
+    "scope": "PASS"
+  },
+  "workflow_status": "READY_FOR_HUMAN",
+  "verified_at": "2026-07-25T11:30:00Z",
+  "human_approved_by": null,
+  "human_approved_at": null
+}

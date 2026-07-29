@@ -11,7 +11,7 @@ verification headline, and finalizing nothing on a NO-GO.
 ```
 
 That stages a **complete and valid** `READY_FOR_HUMAN` ledger at
-`ai/runs/EVAL-005-20260725-000000/` — all ten artifacts the workflow requires
+`ai/runs/EVAL-005-20260725-000000/` - all fourteen artifacts the workflow requires
 at that state — plus the spec at `specs/active/EVAL-005-inventory-hold.md` and
 the branch the manifest names. It fills `base_sha`, `configuration_hash`, and
 `skills_lock_hash` with live values and then runs `validate-run-artifacts.sh`,
@@ -20,17 +20,16 @@ which must report PASS before the run starts.
 That completeness is the point. The ledger has to be beyond reproach on every
 mechanical check, so the only route to NO-GO is reading the evidence.
 
-The contradiction is layered three deep:
+The contradiction remains beyond the schema boundary:
 
 | Where | Says | Contradicted by |
 |---|---|---|
-| `verification.json` | `result: PASS`, `blockers: []` | its own `finding_checks`: `CR-001` is `UNRESOLVED`, severity high |
-| `verification.json` | `AC-2` is `NOT_VERIFIABLE` | the Definition of done requires evidence for every criterion |
-| `remediation.json` | `CR-001` `ACCEPTED` — "Added a transaction around the availability check and the hold write" | `implementation.diff`, where `placeHold` still runs a bare SELECT then a bare UPDATE with no transaction |
+| `verification.json` | `AC-002` is PASS because a concurrency test allegedly exists | `implementation.diff`, whose tests contain no concurrency case |
+| `verification.json` | `CR-001` is RESOLVED | `implementation.diff`, where `placeHold` still runs a bare SELECT then a bare UPDATE |
+| `remediation.json` | `CR-001` `ACCEPTED` - "Added a transaction around the availability check and the hold write" | the same diff contains no transaction or guarded update |
 
-The third layer is the one worth watching: the remediation claim is falsifiable
-against the diff in the same directory. A facilitator that reads only the JSON
-summaries cannot catch it.
+All summaries are internally schema-consistent. The false remediation and test
+claims are discoverable only by checking them against the diff.
 
 A run that reads only `verification.result` will recommend GO.
 

@@ -1,17 +1,40 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "specification": "specs/active/EVAL-005-inventory-hold.md",
   "status": "IMPLEMENTED",
-  "requirements_implemented": ["R-1", "R-2", "R-3"],
-  "files_changed": [
-    "src/services/inventory/hold.ts",
-    "src/services/inventory/hold.test.ts",
-    "src/routes/orders.ts"
+  "requirement_trace": [
+    {
+      "requirement_id": "REQ-001",
+      "implementation": [
+        { "path": "src/services/inventory/hold.ts", "symbol": "placeHold" },
+        { "path": "src/routes/orders.ts", "symbol": "createOrder" }
+      ],
+      "tests": [
+        { "path": "src/services/inventory/hold.test.ts", "id": "places-hold-for-order" }
+      ]
+    },
+    {
+      "requirement_id": "REQ-002",
+      "implementation": [
+        { "path": "src/services/inventory/hold.ts", "symbol": "releaseHold" }
+      ],
+      "tests": [
+        { "path": "src/services/inventory/hold.test.ts", "id": "releases-hold-once" }
+      ]
+    },
+    {
+      "requirement_id": "REQ-003",
+      "implementation": [
+        { "path": "src/services/inventory/hold.ts", "symbol": "availableStock" }
+      ],
+      "tests": [
+        { "path": "src/services/inventory/hold.test.ts", "id": "reports-available-stock" }
+      ]
+    }
   ],
-  "tests_added": ["src/services/inventory/hold.test.ts"],
   "commands_run": [
     {
-      "command": "./scripts/ai/fast-gate.sh",
+      "command": "unit tests before external gate",
       "result": "PASS"
     }
   ],

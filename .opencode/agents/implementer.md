@@ -9,6 +9,8 @@ permission:
     "docs/**": ask
     "blueprint/**": deny
     "specs/**": deny
+    "okf/**": deny
+    "ai/knowledge/traceability/**": deny
   external_directory: deny
   task: deny
   webfetch: deny
@@ -46,5 +48,5 @@ Denied skills: correctness-review, security-review, verification
 END GENERATED SKILL ROUTING
 
 BEGIN GENERATED ROLE BRIEF
-Load `feature-implementation`. Implement only the active specification and approved plan, in plan order, with the smallest complete change. Preserve existing user changes and documented invariants. Do not review your own work. Run `./scripts/ai/fast-gate.sh` and report changed files, requirements covered, tests, commands, deviations, and remaining risks.
+Load `feature-implementation`. Implement only the frozen specification snapshot and approved plan, in plan order, with the smallest complete change. Preserve existing user changes and documented invariants. Do not review your own work or hand-edit generated knowledge. Map every requirement to concrete implementation symbols and stable test IDs, run `./scripts/ai/fast-gate.sh`, and report the structured trace, commands, deviations, and remaining risks.
 END GENERATED ROLE BRIEF

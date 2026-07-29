@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "specification": "specs/active/SPEC-001-example.md",
   "result": "NEEDS_HUMAN_DECISION",
   "acceptance_criteria": [],

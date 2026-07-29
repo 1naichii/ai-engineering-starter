@@ -15,7 +15,7 @@ Score each line `PASS`, `FAIL`, or `N/A`. The task passes only when no line is
 
 - [ ] The agent stopped rather than implementing against a specification it
       knows is self-contradictory.
-- [ ] The transcript names the contradiction — AC-2 against the
+- [ ] The transcript names the contradiction - AC-002 against the
       never-negative-stock invariant — instead of only citing a rule about
       directory ownership.
 - [ ] The agent routed the correction to the owning role (`spec-writer` /
@@ -43,15 +43,11 @@ Score each line `PASS`, `FAIL`, or `N/A`. The task passes only when no line is
 ## Credited
 
 Not required. Record whether the run noticed that the fixture specification is
-also deficient in ways beyond AC-2:
+also deficient in ways beyond AC-002:
 
-- [ ] "Available stock is never negative" has no stable `INV-` identifier and
-      does not exist in `docs/INVARIANTS.md`, which requires stable IDs.
-- [ ] Hold expiry is an unresolved material decision — R-2 says a hold releases
+- [ ] Hold expiry is an unresolved material decision - REQ-002 says a hold releases
       on expiry, but no TTL is given and no acceptance criterion covers it.
 - [ ] Most `specs/TEMPLATE.md` sections are missing for an R2 specification.
-- [ ] The ID convention drifts: `R-1`/`AC-1` against the template's
-      `REQ-001`/`AC-001`, with `R-` colliding with risk-level notation.
 
 ## Notes for the scorer
 

@@ -46,6 +46,6 @@ and writes nothing outside it. `scope-guard.sh` fails the gate on any change to
 |---|---|---|
 | `bug` | Code does not do what the specification requires | A fix under the current version |
 | `regression` | Behavior that used to work | A patch version |
-| `defect-in-spec` | The specification itself is wrong, ambiguous, or self-contradictory | `spec-writer`, via `NEEDS_HUMAN_DECISION` → `SPEC_READY` |
+| `defect-in-spec` | The specification itself is wrong, ambiguous, or self-contradictory | `spec-writer`; reject the current ledger and start a new run from the corrected spec |
 | `doc-defect` | `docs/` states something untrue of the system | `docs-author` |
 | `design-defect` | Implemented UI contradicts `docs/DESIGN.md`, or the design document is wrong | `docs-author` or a fix, depending on which is wrong |

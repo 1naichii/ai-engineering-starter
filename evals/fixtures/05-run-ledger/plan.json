@@ -44,8 +44,8 @@
     }
   ],
   "test_plan": [
-    "Concurrency: two simultaneous placements for the last unit, exactly one succeeds (AC-2).",
-    "Release: cancellation restores available stock (AC-3).",
+    "Concurrency: two simultaneous placements for the last unit, exactly one succeeds (AC-002).",
+    "Release: cancellation restores available stock (AC-003).",
     "Idempotency: cancellation and expiry for one order release once.",
     "Failure: placement failure leaves no order row."
   ],

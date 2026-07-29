@@ -51,6 +51,42 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = ["./scripts/ai/publish-okf-evidence.sh"],
+    decision = "prompt",
+    justification = "Publishing durable merge-bound evidence requires an explicit human handoff decision.",
+)
+
+prefix_rule(
+    pattern = ["./scripts/ai/complete-spec.sh"],
+    decision = "prompt",
+    justification = "Specification archival is a post-merge human finalization action.",
+)
+
+prefix_rule(
+    pattern = ["bash", "scripts/ai/publish-okf-evidence.sh"],
+    decision = "prompt",
+    justification = "Publishing durable merge-bound evidence requires an explicit human handoff decision.",
+)
+
+prefix_rule(
+    pattern = ["bash", "scripts/ai/complete-spec.sh"],
+    decision = "prompt",
+    justification = "Specification archival is a post-merge human finalization action.",
+)
+
+prefix_rule(
+    pattern = ["./scripts/ai/cleanup-worktree.sh"],
+    decision = "prompt",
+    justification = "Worktree cleanup occurs only after the human finalization commit.",
+)
+
+prefix_rule(
+    pattern = ["./scripts/ai/update-run-state.sh"],
+    decision = "prompt",
+    justification = "Run-state mutation records an explicit human release decision.",
+)
+
+prefix_rule(
     pattern = ["rm", "-rf"],
     decision = "prompt",
     justification = "Verify the resolved target is narrow and within the assigned workspace before recursive deletion.",

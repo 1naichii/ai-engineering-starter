@@ -1,0 +1,20 @@
+# Intent
+
+- [§0 — Version History](00-version-history.md) - [← README](README.md) · [§1 Pitch →](01-pitch.md)
+- [§1 — Pitch](01-pitch.md) - [← §0 Version History](00-version-history.md) · [§2 Mental Model →](02-mental-model.md)
+- [§2 — Mental Model](02-mental-model.md) - [← §1 Pitch](01-pitch.md) · [§3 Feature Scope →](03-feature-scope.md)
+- [§3 — Feature Scope](03-feature-scope.md) - [← §2 Mental Model](02-mental-model.md) · [§4 Tech Stack →](04-tech-stack.md)
+- [§4 — Tech Stack](04-tech-stack.md) - [← §3 Feature Scope](03-feature-scope.md) · [§5 Architecture →](05-architecture.md)
+- [§5 — Architecture](05-architecture.md) - [← §4 Tech Stack](04-tech-stack.md) · [§6 Data Model →](06-data-model.md)
+- [§6 — Data Model](06-data-model.md) - [← §5 Architecture](05-architecture.md) · [§7 Technical Deep Dives →](07-technical-deep-dives.md)
+- [§7 — Technical Deep Dives](07-technical-deep-dives.md) - [← §6 Data Model](06-data-model.md) · [§8 Access Control →](08-access-control.md)
+- [§8 — Access Control](08-access-control.md) - [← §7 Technical Deep Dives](07-technical-deep-dives.md) · [§9 Folder Structure →](09-folder-structure.md)
+- [§9 — Folder Structure](09-folder-structure.md) - [← §8 Access Control](08-access-control.md) · [§10 Roadmap →](10-roadmap.md)
+- [§10 — Roadmap](10-roadmap.md) - [← §9 Folder Structure](09-folder-structure.md) · [§11 Technical Challenges →](11-technical-challenges.md)
+- [§11 — Technical Challenges](11-technical-challenges.md) - [← §10 Roadmap](10-roadmap.md) · [§12 Stretch Goals →](12-stretch-goals.md)
+- [§12 — Stretch Goals](12-stretch-goals.md) - [← §11 Technical Challenges](11-technical-challenges.md) · [§13 Positioning →](13-positioning.md)
+- [§13 — Positioning](13-positioning.md) - [← §12 Stretch Goals](12-stretch-goals.md) · [§14 Deploy & Scaling →](14-deploy-scaling.md)
+- [§14 — Deploy & Scaling](14-deploy-scaling.md) - [← §13 Positioning](13-positioning.md) · [§15 Audit Matrix →](15-audit-matrix.md)
+- [§15 — Audit Matrix](15-audit-matrix.md) - [← §14 Deploy & Scaling](14-deploy-scaling.md) · [§16 UX & Design →](16-ux-design.md)
+- [§16 — UX & Design](16-ux-design.md) - [← §15 Audit Matrix](15-audit-matrix.md) · [README →](README.md)
+- [[Project name] — Project Blueprint (v[0.1]) · Multi-File Edition](readme.md) - This is the **blueprint**: the earliest, exploratory draft of the project. It captures product intent, technical direction, scope, and — most importantly — the **open questions** that are not yet decided. It is a draft, not a contract.

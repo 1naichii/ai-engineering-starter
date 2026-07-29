@@ -1,4 +1,11 @@
 + ./scripts/ai/full-gate.sh
+Skill lock, assignments, and adapter coverage: PASS
+Release roadmap and generated view: PASS
+Tickets: PASS
+Specifications: PASS
+OKF v0.2 bundle: PASS
+SCOPE GUARD: PASS
+diff-policy-check: PASS
 format-check: PASS
 lint: PASS
 typecheck: PASS
@@ -8,8 +15,5 @@ test-contract: SKIP (no command configured)
 test-e2e: SKIP (no command configured)
 security-scan: PASS
 build: PASS
-Skill lock, assignments, and adapter coverage: PASS
-SCOPE GUARD: PASS
-diff-policy-check: PASS
 verify-test-integrity: PASS
 FULL GATE: PASS

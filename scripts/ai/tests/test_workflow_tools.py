@@ -81,6 +81,47 @@ class WorkflowToolsTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 workflow.update_state(invalid, "IMPLEMENTING", "test")
 
+    def test_manifest_history_rejects_impossible_transition(self) -> None:
+        manifest = json.loads((ROOT / "ai/templates/run-manifest.json").read_text(encoding="utf-8"))
+        manifest["state"] = "IMPLEMENTING"
+        manifest["state_history"].append({
+            "state": "IMPLEMENTING", "at": "2026-07-20T00:01:00Z", "actor": "test"
+        })
+        manifest["updated_at"] = "2026-07-20T00:01:00Z"
+        with self.assertRaises(SystemExit):
+            workflow.validate_manifest_history(manifest)
+
+    def test_manifest_history_rejects_creation_after_first_state(self) -> None:
+        manifest = json.loads((ROOT / "ai/templates/run-manifest.json").read_text(encoding="utf-8"))
+        manifest["created_at"] = "2026-07-20T00:01:00Z"
+        with self.assertRaises(SystemExit):
+            workflow.validate_manifest_history(manifest)
+
+    def test_merged_transition_requires_published_trace(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = json.loads((ROOT / "ai/templates/run-manifest.json").read_text(encoding="utf-8"))
+            states = [
+                "SPEC_READY", "PLAN_READY", "IMPLEMENTING", "FAST_GATE_PASSED", "REVIEWING",
+                "VERIFYING", "FULL_GATE_PASSED", "READY_FOR_HUMAN",
+            ]
+            manifest["state"] = "READY_FOR_HUMAN"
+            manifest["state_history"] = [
+                {"state": state, "at": f"2026-07-20T00:{index:02d}:00Z", "actor": "test"}
+                for index, state in enumerate(states)
+            ]
+            manifest["created_at"] = manifest["state_history"][0]["at"]
+            manifest["updated_at"] = manifest["state_history"][-1]["at"]
+            path = Path(directory) / "manifest.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                workflow.update_state(path, "MERGED", "test", ROOT)
+
+    def test_rfc3339_parser_accepts_case_and_leap_second(self) -> None:
+        lower = workflow._parse_rfc3339("2026-07-29t12:00:00z")
+        leap = workflow._parse_rfc3339("1990-12-31T23:59:60Z")
+        self.assertEqual(lower.isoformat(), "2026-07-29T12:00:00+00:00")
+        self.assertEqual(leap.isoformat(), "1991-01-01T00:00:00+00:00")
+
     def test_builtin_schema_rejects_missing_nested_requirement(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             plan = json.loads((ROOT / "ai/templates/plan.json").read_text(encoding="utf-8"))
@@ -100,11 +141,67 @@ class WorkflowToolsTests(unittest.TestCase):
             workflow.extract_artifact(log, output, ROOT / "ai/schemas/review.schema.json")
             self.assertEqual(json.loads(output.read_text(encoding="utf-8"))["result"], "PASS")
 
+    def test_legacy_implementation_evidence_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "implementation.json"
+            path.write_text(json.dumps({
+                "schema_version": "1.0.0",
+                "specification": "specs/active/SPEC-001.md",
+                "status": "IMPLEMENTED",
+                "requirements_implemented": ["REQ-001"],
+                "files_changed": ["src/example.ts"],
+                "tests_added": ["tests/example.test.ts"],
+                "commands_run": [],
+                "deviations": [],
+                "remaining_risks": [],
+            }), encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                workflow.validate_json(path, ROOT / "ai/schemas/implementation.schema.json")
+
+    def test_verification_pass_rejects_unverifiable_criterion(self) -> None:
+        data = json.loads((ROOT / "ai/templates/verification.json").read_text(encoding="utf-8"))
+        data.update({
+            "result": "PASS", "test_integrity": "PASS", "scope_check": "PASS", "blockers": [],
+            "acceptance_criteria": [{"id": "AC-001", "status": "NOT_VERIFIABLE", "evidence": "missing"}],
+        })
+        with self.assertRaises(SystemExit):
+            workflow.validate_verification_semantics(data)
+
+    def test_verification_pass_rejects_unresolved_finding(self) -> None:
+        data = json.loads((ROOT / "ai/templates/verification.json").read_text(encoding="utf-8"))
+        data.update({
+            "result": "PASS", "test_integrity": "PASS", "scope_check": "PASS", "blockers": [],
+            "acceptance_criteria": [{"id": "AC-001", "status": "PASS", "evidence": "test"}],
+            "finding_checks": [{"finding_id": "CR-001", "status": "UNRESOLVED", "evidence": "still present"}],
+        })
+        with self.assertRaises(SystemExit):
+            workflow.validate_verification_semantics(data)
+
+    def test_consistent_verification_pass_is_accepted(self) -> None:
+        data = json.loads((ROOT / "ai/templates/verification.json").read_text(encoding="utf-8"))
+        data.update({
+            "result": "PASS", "test_integrity": "PASS", "scope_check": "PASS", "blockers": [],
+            "acceptance_criteria": [{"id": "AC-001", "status": "PASS", "evidence": "test"}],
+            "finding_checks": [{"finding_id": "CR-001", "status": "RESOLVED", "evidence": "diff"}],
+        })
+        workflow.validate_verification_semantics(data)
+
     def test_run_validation_fails_closed_on_missing_plan(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             run_dir = Path(directory)
             manifest = json.loads((ROOT / "ai/templates/run-manifest.json").read_text(encoding="utf-8"))
             manifest["state"] = "PLAN_READY"
+            manifest["state_history"].append({
+                "state": "PLAN_READY", "at": "2026-07-20T00:01:00Z", "actor": "architect"
+            })
+            manifest["updated_at"] = "2026-07-20T00:01:00Z"
+            manifest["configuration_hash"] = workflow.repository_fingerprint(ROOT)
+            manifest["skills_lock_hash"] = workflow.file_sha256(ROOT / "ai/skills/installed-lock.json")
+            from okf_tools import current_bundle_hash
+            manifest["knowledge_bundle_sha256"] = current_bundle_hash(ROOT)
+            snapshot = run_dir / "specification.snapshot.md"
+            shutil.copy2(ROOT / "specs/TEMPLATE.md", snapshot)
+            manifest["specification_sha256"] = workflow.file_sha256(snapshot)
             (run_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
             with self.assertRaises(SystemExit):
                 workflow.validate_run(ROOT, run_dir)
@@ -249,6 +346,16 @@ class VersionGatedStateTests(unittest.TestCase):
         data = json.loads((ROOT / "ai/templates/run-manifest.json").read_text(encoding="utf-8"))
         data["state"] = state
         data["target_version"] = target_version
+        progression = [
+            "SPEC_READY", "PLAN_READY", "IMPLEMENTING", "FAST_GATE_PASSED",
+            "REVIEWING", "VERIFYING", "FULL_GATE_PASSED", "READY_FOR_HUMAN", "MERGED",
+        ]
+        if state in progression:
+            data["state_history"] = [
+                {"state": item, "at": f"2026-07-20T00:{index:02d}:00Z", "actor": "test"}
+                for index, item in enumerate(progression[: progression.index(state) + 1])
+            ]
+            data["updated_at"] = data["state_history"][-1]["at"]
         path = root / "ai/runs/test-run/manifest.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data), encoding="utf-8")

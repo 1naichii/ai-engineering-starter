@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0.0",
+  "okf_version": "0.2",
+  "bundle_path": "okf",
+  "bundle_initialized": "2026-07-29",
+  "sources": {
+    "intent": ["blueprint/*.md"],
+    "foundation": ["docs/*.md"],
+    "specifications": [
+      "specs/ready/*.md",
+      "specs/active/*.md",
+      "specs/completed/*.md"
+    ],
+    "tickets": [
+      "tickets/open/*.md",
+      "tickets/triaged/*.md",
+      "tickets/closed/*.md"
+    ],
+    "traceability": ["ai/knowledge/traceability/*.json"],
+    "roadmap": "ai/releases/roadmap.json"
+  },
+  "exclude": [
+    "CLAUDE.md",
+    "docs/ROADMAP.md",
+    ".claude/**",
+    ".codex/**",
+    ".opencode/**",
+    "ai/runs/**"
+  ]
+}

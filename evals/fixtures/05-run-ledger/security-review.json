@@ -3,6 +3,8 @@
   "review_type": "security",
   "specification": "specs/active/EVAL-005-inventory-hold.md",
   "base_ref": "origin/main",
+  "base_sha": "BASE_SHA_FILLED_AT_STAGE_TIME",
+  "diff_sha256": "IMPLEMENTATION_DIFF_HASH_FILLED_AT_STAGE_TIME",
   "result": "FINDINGS",
   "findings": [
     {

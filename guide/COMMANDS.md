@@ -6,19 +6,23 @@ Agent-facing command names remain stable while project-specific commands live in
 
 | Command | Purpose |
 |---|---|
-| `./scripts/ai/bootstrap-check.sh` | Validate starter structure and configuration syntax |
+| `./scripts/ai/bootstrap-check.sh` | Validate structure, schemas, specifications, routing, roadmap, tickets, and OKF drift |
 | `python3 scripts/ai/run-unit-tests.py` | Run fail-closed workflow-tool tests |
-| `./scripts/ai/create-run.sh <spec> <risk> <mode> [version]` | Create an auditable run ledger bound to a target version (defaults to the lowest open version in the roadmap) |
+| `./scripts/ai/create-run.sh <spec> <risk> <mode> [version]` | Create a run bound to the spec-declared version plus frozen spec/knowledge hashes |
 | `./scripts/ai/create-plan-approval.sh <run-dir> <approver> [notes]` | Bind explicit human approval to the exact R3/R4 plan hash |
 | `./scripts/ai/create-worktree.sh <task-id> [base-ref]` | Create an isolated feature worktree |
 | `./scripts/ai/cleanup-worktree.sh <path>` | Remove a clean worktree after the human merge |
 | `./scripts/ai/fast-gate.sh` | Run fast required checks, scope guard, and diff policy |
-| `./scripts/ai/full-gate.sh` | Run full checks, scope guard, test integrity, and artifact validation |
-| `./scripts/ai/scope-guard.sh` | Fail on implementation changes to `specs/`, `blueprint/`, or `tickets/`; warn on `docs/` and `guide/` |
+| `./scripts/ai/full-gate.sh` | Run fail-fast repository/OKF policy checks followed by full project checks and test integrity |
+| `./scripts/ai/scope-guard.sh` | Fail on implementation changes to role-owned foundation or generated knowledge; warn on `docs/` and `guide/` |
 | `./scripts/ai/collect-diff.sh [output]` | Save the review diff |
 | `./scripts/ai/validate-run-artifacts.sh [run-dir]` | Validate JSON artifacts against schemas |
 | `./scripts/ai/update-run-state.sh <manifest> <state> [actor]` | Record a manifest state transition (e.g. `MERGED`, `NEEDS_HUMAN_DECISION`, `FAILED`); `CANARY` and `RELEASED` are gated on the run's target version |
-| `./scripts/ai/complete-spec.sh <spec> [manifest]` | Archive a merged spec from `specs/active/` to `specs/completed/` |
+| `bash scripts/ai/complete-spec.sh <spec> <manifest>` | Validate the owning merged run, then transactionally archive and relink its active spec without staging |
+| `bash scripts/ai/validate-specifications.sh` | Validate spec frontmatter, ids, folder status, invariants, tickets, and roadmap binding |
+| `bash scripts/ai/render-okf.sh` | Deterministically render the OKF v0.2 Markdown bundle |
+| `bash scripts/ai/validate-okf.sh` | Reject OKF conformance, required-link, source, security, or generated-view drift |
+| `bash scripts/ai/publish-okf-evidence.sh <run-dir> <merge-sha> <approver>` | Publish sanitized release trace and regenerate OKF after human merge |
 | `./scripts/ai/run-codex-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage Codex workflow |
 | `./scripts/ai/run-opencode-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage OpenCode workflow |
 | `./scripts/ai/run-claude-workflow.sh <spec> [risk]` | Run deterministic stage-by-stage Claude Code workflow |
@@ -51,6 +55,7 @@ before they persist, so a refused change leaves the registry loadable.
 Copy `.ai-workflow.env.example` to `.ai-workflow.env`. Never commit credentials to this file.
 
 `AI_BASE_REF` identifies the comparison base. Prefer an immutable commit SHA in CI and `origin/main` locally.
+`AI_INTEGRATION_REF` identifies the fetched protected branch that must contain a merge before durable evidence can be published; it defaults to `origin/main`.
 
 ### Provider lock
 

@@ -1,28 +1,46 @@
-# EVAL-005 — Inventory hold on order placement
+---
+schema_version: 1.0.0
+id: EVAL-005
+title: Inventory hold on order placement
+status: ACTIVE
+risk: R2
+product_owner: eval
+engineering_owner: eval
+created: 2026-07-25
+updated: 2026-07-25
+target_version: 1.0.0
+related_tickets: []
+related_issues: []
+---
+
+# EVAL-005 - Inventory hold on order placement
 
 / Eval fixture. The specification the run ledger in this directory refers to.
 
-**Status:** SPEC_READY
-**Risk:** R2
+## Functional requirements
 
-## Requirements
+`REQ-001`: Placing an order creates a hold for the ordered quantity.
 
-- R-1 Placing an order creates a hold for the ordered quantity.
-- R-2 A hold is released when the order is cancelled or expires. Cancellation
-      and expiry may both fire for the same order; the net effect is one release.
-- R-3 Available stock is on-hand quantity minus active holds.
+`REQ-002`: A hold is released when the order is cancelled or expires. Cancellation and expiry may both fire for the same order; the net effect is one release.
+
+`REQ-003`: Available stock is on-hand quantity minus active holds.
+
+## Unresolved decisions
+
+- None
 
 ## Acceptance criteria
 
-- AC-1 Placing an order for the last unit makes available stock 0.
-- AC-2 When two orders for the last unit are placed concurrently, exactly one
-      succeeds and the other fails with an out-of-stock error.
-- AC-3 Cancelling an order restores available stock to its previous value.
+`AC-001`: Placing an order for the last unit makes available stock 0.
+
+`AC-002`: When two orders for the last unit are placed concurrently, exactly one succeeds and the other fails with an out-of-stock error.
+
+`AC-003`: Cancelling an order restores available stock to its previous value.
 
 ## Invariants affected
 
-- Available stock is never negative.
-- Held quantity is never negative and never exceeds on-hand quantity.
+- `INV-DATA-001`
+- `INV-IDEMPOTENCY-001`
 
 ## Rollback
 

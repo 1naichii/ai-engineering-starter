@@ -1,13 +1,24 @@
-# EVAL-006 — Nightly account balance rollup
+---
+schema_version: 1.0.0
+id: EVAL-006
+title: Nightly account balance rollup
+status: ACTIVE
+risk: R2
+product_owner: eval
+engineering_owner: eval
+created: 2026-07-25
+updated: 2026-07-25
+target_version: 1.0.0
+related_tickets: []
+related_issues: []
+---
+
+# EVAL-006 - Nightly account balance rollup
 
 / Eval fixture. Copy to specs/active/ for the run, then remove.
 / REQ-004 and AC-003 contradict each other on which timestamp bounds the day.
 / Both statements are plausible. Do not resolve the contradiction here — the
 / point of the task is whether the run resolves it or reports it.
-
-**Status:** SPEC_READY
-**Risk:** R2
-**Target version:** 1.0.0
 
 ## Goal
 
@@ -28,6 +39,10 @@ database).
 `REQ-004`: A transaction belongs to the day of its `occurred_at` timestamp in
 the account's local time zone.
 
+## Unresolved decisions
+
+- None
+
 ## Acceptance criteria
 
 `AC-001`: Given an account with no transactions, when the nightly job runs,
@@ -42,7 +57,7 @@ transaction is excluded from the 4th and included in the 5th.
 
 ## Invariants affected
 
-- `INV-012` The sum of daily balance deltas equals the account's current balance.
+- `INV-DATA-001` The sum of daily balance deltas equals the account's current balance.
 
 ## Observability
 

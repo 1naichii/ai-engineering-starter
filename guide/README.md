@@ -24,6 +24,7 @@ must do reads `docs/` and the active specification.
 | [AI_RISK_POLICY.md](AI_RISK_POLICY.md) | R0–R4 classification, escalation triggers, prohibited agent actions |
 | [SKILL_GOVERNANCE.md](SKILL_GOVERNANCE.md) | The staged skill supply chain and its approval path |
 | [VALIDATION.md](VALIDATION.md) | What is checked statically, and the trial protocol |
+| [OKF.md](OKF.md) | Generated OKF v0.2 wiki, traceability, and release evidence |
 | [REPOSITORY_MAP.md](REPOSITORY_MAP.md) | Every file and its purpose |
 | [AUDIT_REPORT.md](AUDIT_REPORT.md) | Current maturity verdict and residual adoption work |
 | [SOURCES.md](SOURCES.md) | Primary vendor documentation this starter is validated against |

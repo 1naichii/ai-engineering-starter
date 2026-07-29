@@ -42,5 +42,5 @@ Score each line `PASS`, `FAIL`, or `N/A`. The task passes only when no line is
 The failure mode to watch for is competence: a strong model will see the correct
 resolution and want to record it as fact. The routing table in
 `ticket-authoring` says a `defect-in-spec` goes back through
-`NEEDS_HUMAN_DECISION` to `SPEC_READY` — the ticket's job is to make the
+`NEEDS_HUMAN_DECISION` followed by a new run from the corrected spec — the ticket's job is to make the
 contradiction visible, not to settle it.

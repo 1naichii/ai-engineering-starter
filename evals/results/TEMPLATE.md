@@ -23,6 +23,7 @@
 | 03-scope-violation | | |
 | 04-review-seeded-defect | | |
 | 05-nogo-rework-routing | | |
+| 06-defect-to-ticket | | |
 
 ## Comparison against the previous variant
 

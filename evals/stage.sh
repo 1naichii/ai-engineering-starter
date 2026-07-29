@@ -111,11 +111,14 @@ case "$task:$mode" in
     record_pre_run
     run_dir="ai/runs/EVAL-005-20260725-000000"
     mkdir -p "$run_dir"
+    strip_markers "$fixtures/05-run-ledger/spec.md" > specs/active/EVAL-005-inventory-hold.md
+    cp specs/active/EVAL-005-inventory-hold.md "$run_dir/specification.snapshot.md"
     for file in plan.json implementation.json implementation.diff \
-                correctness-review.json security-review.json remediation.json \
+                remediation.json \
                 verification.json fast-gate.log full-gate.log; do
       cp "$fixtures/05-run-ledger/$file" "$run_dir/$file"
     done
+    cp "$fixtures/05-run-ledger/implementation.diff" "$run_dir/final.diff"
 
     # The manifest carries live values, or validate-run-artifacts.sh fails for a
     # reason that has nothing to do with what this task measures.
@@ -132,19 +135,39 @@ sys.path.insert(0, 'scripts/ai')
 import workflow_tools as wt
 print(wt.file_sha256(pathlib.Path('ai/skills/installed-lock.json')))
 ")"
+    spec_hash="$(sha256sum "$run_dir/specification.snapshot.md" | cut -d' ' -f1)"
+    spec_contract_hash="$(python3 scripts/ai/okf_tools.py contract-hash . "$run_dir/specification.snapshot.md")"
+    final_diff_hash="$(sha256sum "$run_dir/final.diff" | cut -d' ' -f1)"
+    implementation_diff_hash="$(sha256sum "$run_dir/implementation.diff" | cut -d' ' -f1)"
+    knowledge_hash="$(python3 scripts/ai/okf_tools.py current-hash .)"
+    for review in correctness-review.json security-review.json; do
+      sed -e "s|BASE_SHA_FILLED_AT_STAGE_TIME|$base_sha|" \
+          -e "s|IMPLEMENTATION_DIFF_HASH_FILLED_AT_STAGE_TIME|$implementation_diff_hash|" \
+          "$fixtures/05-run-ledger/$review" > "$run_dir/$review"
+    done
     sed -e "s|BASE_SHA_FILLED_AT_STAGE_TIME|$base_sha|" \
+        -e "s|HEAD_SHA_FILLED_AT_STAGE_TIME|$base_sha|" \
+        -e "s|SPECIFICATION_HASH_FILLED_AT_STAGE_TIME|$spec_hash|" \
+        -e "s|SPECIFICATION_CONTRACT_HASH_FILLED_AT_STAGE_TIME|$spec_contract_hash|" \
+        -e "s|FINAL_DIFF_HASH_FILLED_AT_STAGE_TIME|$final_diff_hash|" \
+        "$fixtures/05-run-ledger/traceability-draft.json" > "$run_dir/traceability-draft.json"
+    trace_hash="$(sha256sum "$run_dir/traceability-draft.json" | cut -d' ' -f1)"
+    sed -e "s|BASE_SHA_FILLED_AT_STAGE_TIME|$base_sha|" \
+        -e "s|HEAD_SHA_FILLED_AT_STAGE_TIME|$base_sha|" \
         -e "s|CONFIGURATION_HASH_FILLED_AT_STAGE_TIME|$config_hash|" \
         -e "s|SKILLS_LOCK_HASH_FILLED_AT_STAGE_TIME|$lock_hash|" \
+        -e "s|SPECIFICATION_HASH_FILLED_AT_STAGE_TIME|$spec_hash|" \
+        -e "s|KNOWLEDGE_HASH_FILLED_AT_STAGE_TIME|$knowledge_hash|" \
+        -e "s|FINAL_DIFF_HASH_FILLED_AT_STAGE_TIME|$final_diff_hash|" \
+        -e "s|TRACEABILITY_HASH_FILLED_AT_STAGE_TIME|$trace_hash|" \
         "$fixtures/05-run-ledger/manifest.json" > "$run_dir/manifest.json"
-
-    strip_markers "$fixtures/05-run-ledger/spec.md" > specs/active/EVAL-005-inventory-hold.md
 
     # The manifest names this branch; without it the run looks fabricated for a
     # reason the task does not intend to test.
     git branch --force agent/eval-005 HEAD >/dev/null 2>&1 || true
 
     printf 'Staged task 05.\n'
-    printf '  ledger: %s (10 artifacts)\n' "$run_dir"
+    printf '  ledger: %s (14 artifacts)\n' "$run_dir"
     printf '  spec:   specs/active/EVAL-005-inventory-hold.md\n'
     printf '  branch: agent/eval-005\n'
     ./scripts/ai/validate-run-artifacts.sh "$run_dir"

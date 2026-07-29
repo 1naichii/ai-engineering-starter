@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Scope guard: the implementation and remediation stages must not edit the
 # foundation authored by other roles. specs/ (spec-writer), blueprint/
-# (blueprint-author), and tickets/ (ticket-writer) are hard-locked and fail the
-# gate — a run does not get to open, edit, or close its own defect record.
+# (blueprint-author), tickets/ (ticket-writer), okf/, and durable traceability
+# (post-merge tooling) are hard-locked and fail the gate.
 # docs/ (docs-author) and
 # guide/ (human-owned workflow manual) are warned, because a specification can
 # legitimately require a documentation deliverable; route deliberate changes
@@ -43,7 +43,7 @@ while IFS= read -r path; do
   [[ -z "$path" ]] && continue
   is_exempt "$path" && continue
   case "$path" in
-    specs/*|blueprint/*|tickets/*)
+    specs/*|blueprint/*|tickets/*|okf/*|ai/knowledge/traceability/*)
       printf 'SCOPE FAIL: %s is owned by another role and must not change during implementation.\n' "$path" >&2
       failed=1
       ;;

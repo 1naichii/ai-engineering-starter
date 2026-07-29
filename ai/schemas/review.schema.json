@@ -4,12 +4,14 @@
   "title": "Adversarial review",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "review_type", "specification", "base_ref", "result", "findings", "evidence_reviewed"],
+  "required": ["schema_version", "review_type", "specification", "base_ref", "base_sha", "diff_sha256", "result", "findings", "evidence_reviewed"],
   "properties": {
     "schema_version": { "const": "1.0.0" },
     "review_type": { "enum": ["correctness", "security", "reliability", "compatibility"] },
     "specification": { "type": "string", "minLength": 1 },
     "base_ref": { "type": "string", "minLength": 1 },
+    "base_sha": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" },
+    "diff_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "result": { "enum": ["PASS", "FINDINGS", "NEEDS_HUMAN_DECISION"] },
     "findings": {
       "type": "array",

@@ -7,8 +7,9 @@ source "$script_dir/common.sh"
 
 mode="${1:?usage: run-workflow.sh <claude|codex|opencode|cross-provider> <active-specification> [risk]}"
 spec="${2:?missing active specification}"
-risk="${3:-R2}"
 [[ "$mode" =~ ^(codex|opencode|claude|cross-provider)$ ]] || ai_die "invalid workflow mode: $mode"
+[[ -f "$AI_REPO_ROOT/$spec" ]] || ai_die "specification not found: $spec"
+risk="${3:-$(python3 "$script_dir/spec_tools.py" field "$AI_REPO_ROOT" "$spec" risk)}"
 
 # The vendor lock is checked before anything else so a cross-vendor invocation
 # reports the lock, not an incidental argument error.
@@ -22,7 +23,6 @@ else
 fi
 
 [[ "$risk" =~ ^R[0-4]$ ]] || ai_die "invalid risk: $risk"
-[[ -f "$AI_REPO_ROOT/$spec" ]] || ai_die "specification not found: $spec"
 ai_assert_git_repo
 
 # Cross-provider keeps authoring on the locked provider and gives the
@@ -157,7 +157,7 @@ fi
 if [[ "$resume_approved_plan" -eq 0 ]]; then
   architect_provider="$(provider_for architect)"
   record_role architect "$architect_provider"
-  architect_prompt="Use the project architect agent for $spec. Read only relevant specification, architecture, invariants, source, and tests. Produce a plan matching ai/schemas/plan.schema.json. Do not edit files. $artifact_contract"
+  architect_prompt="Use the project architect agent for $spec. Treat $AI_RUN_DIR/specification.snapshot.md as the frozen behavior contract; read relevant architecture, invariants, source, tests, and OKF indexes for discovery. Produce a plan matching ai/schemas/plan.schema.json. Do not edit files. $artifact_contract"
   if ! invoke_stage "$architect_provider" architect read-only "$architect_prompt" "$AI_RUN_DIR/architect.log"; then
     fail_stage "architect stage failed"
   fi
@@ -192,7 +192,7 @@ fi
 transition IMPLEMENTING runner
 implementer_provider="$(provider_for implementer)"
 record_role implementer "$implementer_provider"
-implementation_prompt="Use the project implementer agent to implement $spec according to $AI_RUN_DIR/plan.json. Make the smallest complete change, add tests, and do not self-review, push, merge, deploy, or change the specification. Return implementation evidence matching ai/schemas/implementation.schema.json. The external runner executes the authoritative fast gate. $artifact_contract"
+implementation_prompt="Use the project implementer agent to implement the frozen contract at $AI_RUN_DIR/specification.snapshot.md for $spec according to $AI_RUN_DIR/plan.json. Make the smallest complete change and map every REQ-* to concrete path+symbol and test path+ID in requirement_trace. Do not hand-edit okf/ or ai/knowledge/traceability/, self-review, push, merge, deploy, or change the specification. Return implementation evidence matching ai/schemas/implementation.schema.json. The external runner executes the authoritative fast gate. $artifact_contract"
 if ! invoke_stage "$implementer_provider" implementer workspace-write "$implementation_prompt" "$AI_RUN_DIR/implementer.log"; then
   fail_stage "implementer stage failed"
 fi
@@ -209,6 +209,7 @@ fi
 transition FAST_GATE_PASSED fast-gate
 "$script_dir/collect-diff.sh" "$AI_RUN_DIR/implementation.diff"
 transition REVIEWING runner
+review_diff_sha="$(python3 "$script_dir/skill_tools.py" hash-file "$AI_RUN_DIR/implementation.diff")"
 
 review_roles=(correctness-reviewer)
 review_files=(correctness-review.json)
@@ -230,7 +231,7 @@ for index in "${!review_roles[@]}"; do
     agent_label="${role//-/_}"
   fi
   record_role "$role" "$provider"
-  prompt="Use the $agent_label agent to adversarially review $spec as $review_type. Use the specification, relevant rules, $AI_RUN_DIR/implementation.diff, source needed to trace behavior, and actual fast-gate evidence. Do not request implementer reasoning or edit files. Return a review matching ai/schemas/review.schema.json with review_type $review_type. $artifact_contract"
+  prompt="Use the $agent_label agent to adversarially review $spec as $review_type. Treat $AI_RUN_DIR/specification.snapshot.md as the frozen contract. Use relevant rules, $AI_RUN_DIR/implementation.diff, source needed to trace behavior, and actual fast-gate evidence. Bind the artifact to base_ref from the manifest, base_sha $AI_BASE_REF, and diff_sha256 $review_diff_sha. Do not request implementer reasoning or edit files. Return a review matching ai/schemas/review.schema.json with review_type $review_type. $artifact_contract"
   invoke_stage "$provider" "$role" read-only "$prompt" "$AI_RUN_DIR/$role.log" &
   pids+=("$!")
 done
@@ -260,7 +261,7 @@ if [[ "$needs_remediation" == "yes" ]]; then
   transition REMEDIATING runner
   fixer_provider="$(provider_for fixer)"
   record_role fixer "$fixer_provider"
-  remediation_prompt="Use the project fixer agent for $spec. Read every original review in $AI_RUN_DIR, preserve each stable finding, classify it, fix accepted findings at root cause, add regression tests, and do not change the specification. Return evidence matching ai/schemas/remediation.schema.json. The external runner executes the authoritative fast gate. $artifact_contract"
+  remediation_prompt="Use the project fixer agent for $spec. Treat $AI_RUN_DIR/specification.snapshot.md as the frozen contract. Read every original review in $AI_RUN_DIR, preserve each stable finding, classify it, fix accepted findings at root cause, add regression tests, and do not hand-edit okf/, ai/knowledge/traceability/, or the specification. Return evidence matching ai/schemas/remediation.schema.json. The external runner executes the authoritative fast gate. $artifact_contract"
   if ! invoke_stage "$fixer_provider" fixer workspace-write "$remediation_prompt" "$AI_RUN_DIR/fixer.log"; then
     fail_stage "remediation stage failed"
   fi
@@ -273,15 +274,23 @@ else
 fi
 
 "$script_dir/collect-diff.sh" "$AI_RUN_DIR/final.diff"
+python3 "$script_dir/workflow_tools.py" record-run-evidence "$AI_REPO_ROOT" "$manifest" "$AI_RUN_DIR/final.diff"
 transition VERIFYING runner
+if ! "$script_dir/full-gate.sh" 2>&1 | tee "$AI_RUN_DIR/full-gate.log"; then
+  fail_stage "full gate failed"
+fi
 verifier_provider="$(provider_for verifier)"
 record_role verifier "$verifier_provider"
-verification_prompt="Use the project verifier agent to independently verify $spec. Inspect the specification, $AI_RUN_DIR/final.diff, original reviews, remediation, test changes, and actual gate logs. Do not rely on summaries and do not edit files. Return verification matching ai/schemas/verification.schema.json. $artifact_contract"
+verification_prompt="Use the project verifier agent to independently verify $spec against $AI_RUN_DIR/specification.snapshot.md. Inspect $AI_RUN_DIR/final.diff, original reviews, remediation, test changes, and the actual fast and full gate logs. Cover every AC-* exactly once; PASS permits only PASS criteria and resolved or evidence-valid rejected findings. Do not rely on summaries and do not edit files. Return verification matching ai/schemas/verification.schema.json. $artifact_contract"
 if ! invoke_stage "$verifier_provider" verifier read-only "$verification_prompt" "$AI_RUN_DIR/verifier.log"; then
   fail_stage "verification stage failed"
 fi
-extract "$AI_RUN_DIR/verifier.log" "$AI_RUN_DIR/verification.json" "$AI_REPO_ROOT/ai/schemas/verification.schema.json"
-verification_result="$(python3 "$script_dir/workflow_tools.py" verification-result "$AI_RUN_DIR/verification.json")"
+if ! extract "$AI_RUN_DIR/verifier.log" "$AI_RUN_DIR/verification.json" "$AI_REPO_ROOT/ai/schemas/verification.schema.json"; then
+  fail_stage "verification artifact extraction failed"
+fi
+if ! verification_result="$(python3 "$script_dir/workflow_tools.py" verification-result "$AI_RUN_DIR/verification.json")"; then
+  fail_stage "verification semantics failed"
+fi
 if [[ "$verification_result" == "FAIL" ]]; then
   transition FAILED verifier
   exit 1
@@ -291,12 +300,13 @@ if [[ "$verification_result" == "NEEDS_HUMAN_DECISION" ]]; then
   exit 3
 fi
 
-"$script_dir/validate-run-artifacts.sh" "$AI_RUN_DIR"
-if ! "$script_dir/full-gate.sh" 2>&1 | tee "$AI_RUN_DIR/full-gate.log"; then
-  fail_stage "full gate failed"
+if ! python3 "$script_dir/okf_tools.py" trace-run "$AI_REPO_ROOT" "$AI_RUN_DIR" "$AI_RUN_DIR/traceability-draft.json"; then
+  fail_stage "traceability generation failed"
 fi
 transition FULL_GATE_PASSED full-gate
-"$script_dir/validate-run-artifacts.sh" "$AI_RUN_DIR"
+if ! "$script_dir/validate-run-artifacts.sh" "$AI_RUN_DIR"; then
+  fail_stage "final cross-artifact validation failed"
+fi
 transition READY_FOR_HUMAN runner
 "$script_dir/validate-run-artifacts.sh" "$AI_RUN_DIR"
 printf 'Workflow ready for human review: %s\n' "$AI_RUN_DIR"

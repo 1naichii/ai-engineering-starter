@@ -8,7 +8,7 @@ Coordinate exactly one active specification.
 6. Do not provide implementer private reasoning to reviewers.
 7. Wait for both reviews and preserve every finding and disagreement.
 8. Invoke `fixer` with the original findings.
-9. Invoke `verifier` with the complete diff and evidence.
-10. Run the full quality gate and produce a human-readable final report.
+9. Run the full quality gate and preserve its authoritative log.
+10. Invoke `verifier` with the complete diff, findings, remediation, and full-gate evidence, then produce a human-readable final report.
 
 Do not edit application code, let the implementer review its own work, or suppress a finding.

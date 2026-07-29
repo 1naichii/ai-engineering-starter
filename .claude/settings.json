@@ -26,6 +26,12 @@
       "Bash(./scripts/ai/validate-roadmap.sh *)",
       "Bash(./scripts/ai/validate-tickets.sh)",
       "Bash(./scripts/ai/validate-tickets.sh *)",
+      "Bash(./scripts/ai/validate-specifications.sh)",
+      "Bash(./scripts/ai/render-okf.sh)",
+      "Bash(./scripts/ai/validate-okf.sh)",
+      "Bash(bash scripts/ai/validate-specifications.sh)",
+      "Bash(bash scripts/ai/render-okf.sh)",
+      "Bash(bash scripts/ai/validate-okf.sh)",
       "Bash(python3 scripts/ai/version_tools.py validate *)",
       "Bash(python3 scripts/ai/version_tools.py current *)",
       "Bash(python3 scripts/ai/version_tools.py status *)"
@@ -48,7 +54,11 @@
       "WebSearch",
       "Read(./.env)",
       "Read(./.env.*)",
-      "Read(./.ai-workflow.env)"
+      "Read(./.ai-workflow.env)",
+      "Edit(/okf/**)",
+      "Edit(/ai/knowledge/traceability/**)",
+      "Write(/okf/**)",
+      "Write(/ai/knowledge/traceability/**)"
     ],
     "ask": [
       "Bash(git add)",
@@ -56,7 +66,12 @@
       "Bash(git commit)",
       "Bash(git commit *)",
       "Bash(git merge)",
-      "Bash(git merge *)"
+      "Bash(git merge *)",
+      "Bash(./scripts/ai/publish-okf-evidence.sh *)",
+      "Bash(./scripts/ai/complete-spec.sh *)",
+      "Bash(bash scripts/ai/publish-okf-evidence.sh *)",
+      "Bash(bash scripts/ai/complete-spec.sh *)",
+      "Bash(./scripts/ai/cleanup-worktree.sh *)"
     ],
     "additionalDirectories": []
   }

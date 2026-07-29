@@ -4,7 +4,7 @@ Before the core loop, establish the foundation once: draft the project `blueprin
 
 ## 1. Prepare a specification
 
-Author the spec from `specs/TEMPLATE.md` — write `specs/draft/SPEC-001-feature-name.md` directly, or run the spec command for your runtime (the `spec-writer` role). Resolve every material decision, assign risk, and obtain human approval. Move it to `specs/active/` only when it satisfies the `SPEC_READY` gate.
+Author the spec from `specs/TEMPLATE.md` - write `specs/draft/SPEC-001-feature-name.md` directly, or run the spec command for your runtime. Complete its schema-backed frontmatter and stable `REQ-*`, `AC-*`, and `INV-*` ids. Resolve every material decision and obtain human approval before moving it through `ready/` to `active/` with matching status.
 
 ## 1b. Plan the version it ships in
 
@@ -15,6 +15,9 @@ run has nowhere to land:
 python3 scripts/ai/version_tools.py add-version . 1.1.0 "Inventory holds" "SPEC-001 is SPEC_READY"
 python3 scripts/ai/version_tools.py link . 1.1.0 specs/active/SPEC-001-feature-name.md
 ./scripts/ai/validate-roadmap.sh
+bash scripts/ai/validate-specifications.sh
+bash scripts/ai/render-okf.sh
+bash scripts/ai/validate-okf.sh
 ```
 
 Or run the roadmap command for your runtime (`/ai-roadmap`, `/roadmap`, or the
@@ -27,7 +30,7 @@ is regenerated on every change; never edit it by hand.
 ./scripts/ai/create-run.sh specs/active/SPEC-001-feature-name.md R2 codex 1.1.0
 ```
 
-The version argument is optional and defaults to the lowest version still open.
+The version argument is optional and defaults to the specification's declared `target_version`.
 A version that is already released or superseded is refused.
 
 The command prints the run directory. Set it for later commands:
@@ -169,15 +172,30 @@ Required project commands fail with exit 78 when not configured. Fix `.ai-workfl
 
 The runner stops at `READY_FOR_HUMAN`. Use the release handoff command for your runtime (`/ai-handoff`, `/handoff`, or the Codex `release_facilitator` agent) to get a go/no-go readiness briefing from the run ledger, then make the merge decision yourself.
 
-After you merge, record the state, archive the spec, and clean up. The handoff agent runs these for you (each prompts), or run them directly:
+After you merge, publish sanitized evidence bound to the merge commit, record the state, archive the spec, and clean up. The handoff agent runs these for you (each prompts), or run them directly:
 
 ```bash
+git fetch origin main
+bash scripts/ai/publish-okf-evidence.sh ai/runs/<run-id> <merge-sha> you
 ./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json MERGED you
-./scripts/ai/complete-spec.sh specs/active/SPEC-001-feature-name.md ai/runs/<run-id>/manifest.json
+bash scripts/ai/complete-spec.sh specs/active/SPEC-001-feature-name.md ai/runs/<run-id>/manifest.json
+# review and create a separate human finalization commit for the generated evidence,
+# completed spec, roadmap, and OKF projection before cleanup
 ./scripts/ai/cleanup-worktree.sh .worktrees/spec-001
 ```
 
-`complete-spec.sh` moves the spec from `specs/active/` to `specs/completed/` with `git mv`, and refuses unless the run manifest is `MERGED` or later. `cleanup-worktree.sh` refuses paths outside `AI_WORKTREE_ROOT` and refuses dirty worktrees. Merge, push, canary, and release remain human actions; no agent performs them.
+`publish-okf-evidence.sh` requires the full immutable merge object ID, proves it
+is reachable from `AI_INTEGRATION_REF` (default `origin/main`), and rejects
+extra or changed paths relative to the reviewed diff. It never replaces an
+existing durable trace for the same specification. It copies no raw run logs;
+it stores only schema-validated trace, hashes, commit identity, and sanitized
+outcomes. `complete-spec.sh` transactionally moves the spec to `completed/`
+without staging it, updates status and the roadmap reference, rerenders OKF, and
+restores the prior files if any step fails. These are tracked lifecycle changes
+and require a separate human-reviewed finalization commit.
+`cleanup-worktree.sh` then refuses paths outside `AI_WORKTREE_ROOT` or any
+still-dirty worktree. Merge, commit, push, canary, and release remain human
+actions.
 
 ## 11b. Advance the version
 
@@ -217,7 +235,9 @@ need a product decision, promote it:
 
 ## 12. If you do not approve (NO-GO)
 
-A NO-GO at `READY_FOR_HUMAN` does not merge or archive anything. Decide abandon versus rework, record the state, and re-enter at the earliest stage whose artifact must change. The handoff agent recommends the return stage; you decide.
+A NO-GO at `READY_FOR_HUMAN` does not merge or archive anything. Decide abandon
+versus rework and record the state. The rejected ledger remains immutable; use
+the recommended corrective command, then start a new run in the same worktree.
 
 Abandon the change (terminal):
 
@@ -225,18 +245,20 @@ Abandon the change (terminal):
 ./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json FAILED you
 ```
 
-Rework — record the decision, then re-enter with the matching command:
+Rework: record the decision, use the matching corrective command, then run the
+standard workflow again with a new `AI_RUN_DIR`:
 
 ```bash
 ./scripts/ai/update-run-state.sh ai/runs/<run-id>/manifest.json NEEDS_HUMAN_DECISION you
 ```
 
-| Reason for NO-GO | Return stage | Re-entry command |
-|---|---|---|
-| Product or specification decision is wrong | `SPEC_READY` | `/ai-spec` |
-| Plan or architecture is wrong | `PLAN_READY` | `/ai-plan` |
-| Implementation defect | `IMPLEMENTING` | `/ai-feature` |
-| Findings unresolved or wrongly dispositioned | `REMEDIATING` | `/ai-fix` |
-| Verification concern | `VERIFYING` | `/ai-verify` |
+| Reason for NO-GO | Corrective command |
+|---|---|
+| Product or specification decision is wrong | `/ai-spec` |
+| Plan or architecture is wrong | `/ai-plan` |
+| Implementation defect | `/ai-feature` |
+| Findings unresolved or wrongly dispositioned | `/ai-fix` |
+| Verification concern | `/ai-verify` |
 
-Do not archive the spec or remove the worktree on a rework; the same worktree is reused. Only abandon (`FAILED`) is terminal.
+Do not archive the spec or remove the worktree on a rework. Reuse the worktree,
+not the rejected run ledger. Only abandon (`FAILED`) is terminal.

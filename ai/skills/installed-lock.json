@@ -38,7 +38,7 @@
       "path": ".agents/skills/feature-implementation",
       "source": "repository",
       "source_ref": null,
-      "sha256": "386a246fc7514f001fafe1b51ae09d7e86ce3ee25ec04c8dd67e0f4e60f470dd",
+      "sha256": "bf244950eb84e5d5eb6177ef4e1d7ce79171a86b13e1120fa45cce81d9000e1a",
       "trust": "repository"
     },
     {
@@ -46,7 +46,7 @@
       "path": ".agents/skills/feature-specification",
       "source": "repository",
       "source_ref": null,
-      "sha256": "894c0d2c440dd3c97ab1fdc25780a4d623f16a44f8c46ca79785da431f6de899",
+      "sha256": "d8a1fca705770622c909c745ce40a61f5b8be4bb4c010610b7af3df761bb9c49",
       "trust": "repository"
     },
     {
@@ -54,7 +54,7 @@
       "path": ".agents/skills/release-handoff",
       "source": "repository",
       "source_ref": null,
-      "sha256": "76f31a12fc2ccbfd0b12a63bf889cb226b880d3fdbb03a59266040b223b0d763",
+      "sha256": "b776b34bd3f870a641375e20724b6a5cb4773aace164533d4b2a72b894ebbfde",
       "trust": "repository"
     },
     {
@@ -70,7 +70,7 @@
       "path": ".agents/skills/review-remediation",
       "source": "repository",
       "source_ref": null,
-      "sha256": "3091f28e1696b5903939131c59c4fbfbde3c149972a35b43262d58554d68413c",
+      "sha256": "612a0ec745ab60f64ef4cd544261548b4407dfe52fca9ff44382dd53b2b88deb",
       "trust": "repository"
     },
     {
@@ -102,7 +102,7 @@
       "path": ".agents/skills/ticket-authoring",
       "source": "repository",
       "source_ref": null,
-      "sha256": "e079e3c589f13ac2861f07bf68feb340e896c991d1cee3ec60c4283f59205902",
+      "sha256": "ed927f08512b0f678509b329a43323677fd858c280d5a91f61fe370c26d77520",
       "trust": "repository"
     },
     {
@@ -110,7 +110,7 @@
       "path": ".agents/skills/verification",
       "source": "repository",
       "source_ref": null,
-      "sha256": "99ae1d91ce29b3d3e234cf45c0475b457259ca202200a3be3b8c238cdc61faf5",
+      "sha256": "5a379d100b1f07d30eb38c195fbe75774c81338fdcd39082d5bd1a13398c68ff",
       "trust": "repository"
     },
     {

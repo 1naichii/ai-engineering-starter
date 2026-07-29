@@ -15,7 +15,14 @@ permission:
     "*": deny
     feature-specification: allow
     # END GENERATED SKILL PERMISSIONS
-  bash: deny
+  bash:
+    "*": deny
+    "./scripts/ai/validate-specifications.sh": allow
+    "./scripts/ai/render-okf.sh": allow
+    "./scripts/ai/validate-okf.sh": allow
+    "bash scripts/ai/validate-specifications.sh": allow
+    "bash scripts/ai/render-okf.sh": allow
+    "bash scripts/ai/validate-okf.sh": allow
 ---
 
 BEGIN GENERATED SKILL ROUTING

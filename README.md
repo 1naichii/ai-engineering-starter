@@ -15,6 +15,7 @@ Starter repository for specification-driven software delivery with independent a
 - A machine-checked product version registry under `ai/releases/`: every run is bound to a `1.x.x` target version, and `CANARY` and `RELEASED` are refused unless that version is actually allowed to advance.
 - A defect ledger under `tickets/`, bound to the same versions through `fix_version`, with its own role so a run cannot open or close its own defects.
 - JSON Schemas for plans, reviews, remediation, verification, run manifests, the roadmap, and ticket headers.
+- A generated Open Knowledge Format v0.2 bundle under `okf/`, with schema-backed specification metadata and merge-bound requirement-to-code-to-test traceability.
 - Stack-neutral quality-gate wrappers under `scripts/ai/` and `scripts/ci/`.
 - Worktree isolation and native/cross-provider runner examples.
 - A staged skill supply chain with deterministic scanning, a read-only `skill-governor`, human approval, and generated role mappings.
@@ -50,19 +51,19 @@ flowchart TD
         FAST --> SR["security reviewer"]
         CR --> FIX["fixer · remediate findings"]
         SR --> FIX
-        FIX --> VER["verifier"]
-        VER --> FULL["full gate"]
-        FULL --> RFH{{"READY_FOR_HUMAN · runner stops"}}
+        FIX --> FULL["full gate"]
+        FULL --> VER["verifier · semantic trace audit"]
+        VER --> RFH{{"READY_FOR_HUMAN · runner stops"}}
     end
 
     subgraph HAND["Handoff · post-workflow, human-decided"]
         RFH --> HO["release-facilitator · /ai-handoff briefing"]
         HO -->|GO| MERGE["human merge"] --> ARCHV["archive spec · active → completed"] --> PROD["CANARY → RELEASED<br/>gated on the target version"]
-        HO -->|"NO-GO · rework"| RW["NEEDS_HUMAN_DECISION<br/>SPEC_READY · PLAN_READY · IMPLEMENTING · REMEDIATING · VERIFYING"]
+        HO -->|"NO-GO · rework"| RW["NEEDS_HUMAN_DECISION<br/>correct, then create a new run ledger"]
         HO -->|"NO-GO · abandon"| FAIL["FAILED · terminal"]
     end
 
-    RW -.->|re-enter| READY
+    RW -.->|new run, same worktree| READY
 ```
 
 The two reviewers run in independent contexts and never see the implementer's private reasoning; the fixer runs only when there are findings. The runner enforces the state machine and stops at `READY_FOR_HUMAN`; every arrow past it is a human decision.
@@ -93,7 +94,7 @@ The core loop itself runs through `/ai-feature` (the full orchestrated flow) or 
 1. Copy this repository or its contents into a new Git repository.
 2. Draft the project blueprint under `blueprint/` (start from its template files, or run the blueprint command for your runtime — see *Pre- and post-workflow entry points* above — which drives the `blueprint-author` role, edits only `blueprint/`, and keeps open questions visible). Then transcribe it into the foundation with the docs command, which drives the `docs-author` role to fill `docs/PRODUCT.md`, `docs/ARCHITECTURE.md`, and related documents; it edits only `docs/`, never invents product decisions, and hands buildable features to `spec-writer` as candidate specifications.
 3. Copy `.ai-workflow.env.example` to `.ai-workflow.env` and configure project commands.
-4. Create a feature specification from `specs/TEMPLATE.md` (or run the spec command for your runtime, which drives the `spec-writer` role). Promote it to `specs/active/` once it is approved.
+4. Create a feature specification from `specs/TEMPLATE.md` (or run the spec command for your runtime, which drives the `spec-writer` role). Promote it to `specs/active/` once it is approved, validate it with `bash scripts/ai/validate-specifications.sh`, and regenerate `okf/` with `bash scripts/ai/render-okf.sh`.
 5. Run the bootstrap validator:
 
    ```bash
@@ -199,8 +200,9 @@ The approval command verifies the proposal hash, promotes the skill, updates `ai
 - One write-capable agent owns a worktree at a time.
 - Dangerous Git commands are denied through Codex rules and OpenCode permissions.
 - Staging, committing, and merging (`git add`, `git commit`, `git merge`) prompt for a human in every provider; they are not agent actions.
-- `scope-guard.sh` runs in both gates and fails on any implementation change to `specs/`, `blueprint/`, or `tickets/` (owned by other roles) and warns on `docs/` and `guide/`; per-agent permissions add defense in depth.
-- The `release-facilitator` assists the human tail without performing it: it never merges, pushes, or deploys, and its only mutation is archiving the spec through `complete-spec.sh` after a confirmed merge.
+- `scope-guard.sh` runs in both gates and fails on implementation changes to role-owned foundation files, generated `okf/`, or durable traceability, and warns on `docs/` and `guide/`; per-agent permissions add defense in depth.
+- `okf/` and `ai/knowledge/traceability/` are script-owned generated surfaces. Direct role edits are denied where the provider supports path rules, and deterministic drift validation runs in both gates.
+- The `release-facilitator` assists the human tail without merging, committing, pushing, or deploying. After a confirmed merge it may invoke only the audited evidence-publication and spec-archival scripts; the human reviews and commits those finalization changes before cleanup.
 - Quality gates inspect only the current diff against `AI_BASE_REF`.
 - Risk R3 and R4 work requires human gates; R4 execution remains human-controlled.
 
@@ -218,6 +220,7 @@ Edit the source, never the generated copy:
 | Claude-only behavior | `.claude/context-appendix.md` | re-run the configurator |
 | What a role does | `.agents/roles/<role>.md` | re-run the configurator |
 | A procedure or its review criteria | `.agents/skills/<name>/` | `sync-lock`, then the configurator |
+| OKF source selection and engineering profile | `ai/knowledge/okf-profile.json` | `bash scripts/ai/render-okf.sh` |
 
 `CLAUDE.md` and every adapter body are generated. Editing them directly fails
 `validate-skill-routing.sh`, which is the point — the same instruction used to be

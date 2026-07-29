@@ -1,14 +1,22 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "specification": "specs/active/SPEC-001-example.md",
   "status": "IMPLEMENTED",
-  "requirements_implemented": ["REQ-001"],
-  "files_changed": ["src/example.ts"],
-  "tests_added": ["tests/example.test.ts"],
+  "requirement_trace": [
+    {
+      "requirement_id": "REQ-001",
+      "implementation": [
+        { "path": "src/example.ts", "symbol": "runExample" }
+      ],
+      "tests": [
+        { "path": "tests/example.test.ts", "id": "runs-example" }
+      ]
+    }
+  ],
   "commands_run": [
     {
-      "command": "./scripts/ai/fast-gate.sh",
-      "result": "PASS"
+      "command": "project-specific implementation check",
+      "result": "NOT_RUN"
     }
   ],
   "deviations": [],

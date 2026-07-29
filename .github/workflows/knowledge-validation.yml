@@ -1,0 +1,32 @@
+name: Knowledge and Workflow Validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate generated and structured knowledge
+        run: python3 scripts/ai/workflow_tools.py validate-starter .
+      - name: Run workflow unit tests
+        run: python3 scripts/ai/run-unit-tests.py
+      - name: Check shell syntax
+        run: find scripts evals -type f -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - name: Check pull-request whitespace
+        if: github.event_name == 'pull_request'
+        run: git diff --check "${{ github.event.pull_request.base.sha }}"...HEAD
+      - name: Check pushed-commit whitespace
+        if: github.event_name == 'push'
+        run: git diff --check "${{ github.event.before }}".."${{ github.sha }}"

@@ -30,9 +30,9 @@ ambiguity and stop.
 - `.claude/skills/<name>/SKILL.md` is a generated pointer, not a skill. The
   instructions are in `.agents/skills/<name>/SKILL.md`; read that file in full,
   never a summary of it.
-- Every `BEGIN GENERATED …` region is rendered by `scripts/ai/skill_tools.py`
-  from `ai/skills/assignments.json`. Hand edits are overwritten and
-  `validate-skill-routing.sh` fails on the drift.
+- Every `BEGIN GENERATED ROLE BRIEF` region is rendered from `.agents/roles/`;
+  generated routing and permission regions come from `ai/skills/assignments.json`.
+  Hand edits are overwritten and `validate-skill-routing.sh` fails on drift.
 - `CLAUDE.md` is generated from this file plus `.claude/context-appendix.md`.
   Edit those two; never edit `CLAUDE.md`.
 - A skill's directory name must equal its frontmatter `name`, every installed
@@ -41,8 +41,9 @@ ambiguity and stop.
 
 ### What actually enforces the rules
 
-- `scope-guard.sh` is the control that holds: it fails both gates on any change
-  under `specs/`, `blueprint/`, or `tickets/`, and warns on `docs/` and `guide/`.
+- `scope-guard.sh` is the control that holds: it fails both gates on changes
+  under `specs/`, `blueprint/`, `tickets/`, `okf/`, or release traceability,
+  and warns on `docs/` and `guide/`.
   Per-agent permissions are defense in depth, and agent compliance is neither.
 - `AI_PROVIDER` locks a run to one vendor and fails closed before argument
   validation; a mixed-vendor run needs `AI_ALLOW_CROSS_PROVIDER=1`.
@@ -68,6 +69,11 @@ ambiguity and stop.
 | `tickets/` | `ticket-writer` | `/ai-ticket`, `/ticket`, `ticket_writer` |
 | `ai/releases/` | `release-planner` | `/ai-roadmap`, `/roadmap`, `release_planner` |
 | `guide/` | human only | none — the workflow manual is not agent-authored |
+
+`okf/` is a generated OKF v0.2 knowledge projection. Its authored profile is
+`ai/knowledge/okf-profile.json`; sanitized release traces live under
+`ai/knowledge/traceability/`. Roles do not hand-edit either generated surface.
+Use `render-okf.sh` and require `validate-okf.sh` to reproduce every change.
 
 `blueprint/` version history is accumulative — append a version, never rewrite a
 past decision. `specs/active/` holds one active specification per run.

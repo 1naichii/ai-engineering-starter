@@ -16,6 +16,8 @@ Edit these. Everything in the next section is rendered from them.
 | `guide/` | The workflow manual — how the harness operates; human-owned, no agent role writes it |
 | `specs/` | Draft, active, and completed feature contracts |
 | `tickets/` | Defects found against a released or in-progress version, owned by `ticket-writer` |
+| `ai/knowledge/okf-profile.json` | Authored OKF v0.2 source allowlist and engineering profile |
+| `ai/knowledge/traceability/` | Sanitized, schema-backed release trace produced only after human merge |
 
 ## Instruction layer — generated
 
@@ -26,6 +28,7 @@ Never edit by hand. `scripts/ai/skill_tools.py` renders them and
 |---|---|
 | `CLAUDE.md` | `AGENTS.md` + `.claude/context-appendix.md` |
 | `docs/ROADMAP.md` | `ai/releases/roadmap.json`, via `scripts/ai/version_tools.py render` |
+| `okf/` | Canonical docs/specs/tickets/roadmap plus sanitized traceability, via `scripts/ai/okf_tools.py render` |
 | `.claude/skills/<skill>/` | Pointers to `.agents/skills/` |
 | `BEGIN GENERATED ROLE BRIEF` regions in every adapter | `.agents/roles/<role>.md` |
 | `BEGIN GENERATED SKILL ROUTING` and `PERMISSIONS` regions | `ai/skills/assignments.json` |
@@ -66,6 +69,7 @@ maps, sandbox modes — is authored and is where machine enforcement lives.
 |---|---|
 | `scripts/ai/` | Workflow, policy, validation, and worktree scripts — invoked by the runner, the gates, or the skill supply chain |
 | `scripts/ci/` | Stack-neutral wrappers around project commands |
+| `.github/workflows/knowledge-validation.yml` | Provider-free hosted validation for schemas, OKF drift, unit tests, and shell syntax |
 | `evals/` | Measures whether a change to the instruction layer preserved agent behavior |
 
 `evals/` is maintenance tooling, not a workflow stage. No run state depends on
@@ -76,7 +80,7 @@ the workflow.
 
 | Path | Purpose |
 |---|---|
-| `evals/tasks/` and `evals/rubrics/` | Five behavior tasks and their scoring criteria |
+| `evals/tasks/` and `evals/rubrics/` | Six behavior tasks and their scoring criteria |
 | `evals/fixtures/` | Source blueprint, contradictory spec, seeded diff, complete run ledger |
 | `evals/results/` | Recorded baselines; the provenance of the shipped instruction layer |
 | `evals/stage.sh` | Stages and tears down fixtures at realistic paths, eval markers stripped |
@@ -93,4 +97,5 @@ the workflow.
 - Vendor adapters stay thin and native; their permission maps carry the enforcement.
 - Deterministic enforcement lives in permissions, rules, scripts, and CI.
 - Runtime evidence lives in run directories, not chat history alone.
+- Durable released trace is sanitized from runtime evidence; raw `ai/runs/` content is never copied into OKF.
 - Changes to the instruction layer are measured before and after, not argued.
